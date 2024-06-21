@@ -1,0 +1,21 @@
+#!/bin/bash
+
+set -o errexit
+set -o pipefail
+set -o nounset
+
+cd /src
+
+# setup environment variables
+>&2 echo 'About to set Environment Variables...'
+export DJANGO_SETTINGS_MODULE=config.settings.production
+
+# collect static files
+>&2 echo 'About to collect static files...'
+python /src/manage.py collectstatic --noinput
+
+>&2 echo 'About to run migrations...'
+python /src/manage.py migrate
+
+>&2 echo 'About to run Gunicorn...'
+/usr/local/bin/gunicorn config.asgi --bind 0.0.0.0:8000 -k uvicorn.workers.UvicornWorker

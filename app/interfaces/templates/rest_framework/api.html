@@ -1,0 +1,17 @@
+{% extends "rest_framework/base.html" %}
+
+{% block branding %}
+  <h3>Ninibet API</h3>
+{% endblock branding %}
+{% block body %}
+  {% if request.user.is_authenticated %}
+    {% if request.user.has_api_access %}
+      {{ block.super }}
+    {% else %}
+      {% include
+      "403.html" %}
+    {% endif %}
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock body %}

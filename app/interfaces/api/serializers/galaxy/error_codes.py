@@ -1,0 +1,18 @@
+ERROR_CODES = {
+    1: "Success",
+    4: "Wrong Player Id",
+    5: "Player Is Blocked",
+    7: "Transaction Not Found",
+    8: "Transaction Already Exists",
+    11: "Game Not Found",
+    12: "Wrong API Credentials",
+    14: "Transaction Already Rolled Back",
+    15: "Wrong Operator Id",
+    16: "Wrong Currency Id",
+    17: "Request Parameter Missing",
+    18: "Invalid Data",
+    19: "Incorrect Operation Type",
+    20: "Transaction already won",
+    28: "Wrong Bonus Id",
+    999: "General Error",
+}

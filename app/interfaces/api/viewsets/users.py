@@ -1,0 +1,136 @@
+from http import HTTPMethod
+
+from drf_spectacular.utils import extend_schema
+from rest_framework import decorators
+from rest_framework import permissions
+from rest_framework import status
+from rest_framework import viewsets
+from rest_framework.response import Response
+
+from app.application import repository
+from app.interfaces.api.serializers import users as user_serializers
+from app.interfaces.api.serializers.users import examples as user_examples
+
+
+class User(viewsets.ReadOnlyModelViewSet):
+    """List all users."""
+
+    serializer_class = user_serializers.User
+    http_method_names = ["get", "post"]
+    queryset = repository.UserRepository.get_active_players().prefetch_related("groups")
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.GET],
+        serializer_class=user_serializers.User,
+        permission_classes=[permissions.IsAuthenticated],
+    )
+    def unverified(self, request):
+        """List all users who have not verified their accounts."""
+        queryset = repository.UserRepository.get_pending_players()
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        responses={status.HTTP_201_CREATED: user_serializers.User},
+        examples=[
+            user_examples.user_registration_ok_response_example,
+        ],
+    )
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        serializer_class=user_serializers.UserRegister,
+        permission_classes=[permissions.AllowAny],
+    )
+    def register(self, request):
+        """Handle POST request to create a new user."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.process()
+        return Response(serializer.response_data, status=status.HTTP_201_CREATED)
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        serializer_class=user_serializers.UserVerify,
+        permission_classes=[permissions.AllowAny],
+    )
+    def verify(self, request):
+        """Verify user account with OTP."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.process()
+        return Response(status=status.HTTP_200_OK)
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        serializer_class=user_serializers.UserOTP,
+        permission_classes=[permissions.AllowAny],
+    )
+    def request_otp(self, request):
+        """Request user OTP."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.process()
+        return Response(status=status.HTTP_200_OK)
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        serializer_class=user_serializers.UserRequestPasswordResetOTP,
+        permission_classes=[permissions.AllowAny],
+    )
+    def request_pw_reset_otp(self, request):
+        """Request password reset otp."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.process()
+        return Response(status=status.HTTP_200_OK)
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        serializer_class=user_serializers.UserVerifyPasswordResetOTP,
+        permission_classes=[permissions.AllowAny],
+    )
+    def verify_pw_otp(self, request):
+        """Verify password reset OTP."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.process()
+
+        return Response({"access_token": serializer.access_token}, status=status.HTTP_200_OK)
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        serializer_class=user_serializers.UserResetPassword,
+    )
+    def reset_pw(self, request):
+        """Reset user password."""
+        serializer = self.get_serializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.process()
+
+        return Response(status=status.HTTP_200_OK)
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.GET],
+        permission_classes=[permissions.IsAuthenticated],
+    )
+    def balance(self, request):
+        """
+        Get user's account balance
+        """
+        user = request.user
+        balance, updated_at = repository.WalletRepository.get_wallet_info(user)
+        return Response(
+            {
+                "balance": balance,
+                "updated_at": updated_at,
+            },
+            status=status.HTTP_200_OK,
+        )

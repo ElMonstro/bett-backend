@@ -1,0 +1,12 @@
+name: Lint
+
+on: [push]
+
+env:
+  DJANGO_SETTINGS_MODULE: "config.settings.local"
+
+jobs:
+  lint:
+    name: Lint
+    uses: ./.github/workflows/qa.yml
+    secrets: inherit

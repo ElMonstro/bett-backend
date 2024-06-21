@@ -1,0 +1,10 @@
+-r base.txt
+
+# General
+gunicorn~=21.2.0
+psycopg[c]~=3.1.18
+sentry-sdk~=1.45.0
+uvicorn[standard]~=0.29.0
+
+# Django
+django-storages[s3]~=1.14.2

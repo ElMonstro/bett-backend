@@ -1,0 +1,2 @@
+class GamesRepository:
+    pass

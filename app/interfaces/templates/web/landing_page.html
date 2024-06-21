@@ -1,0 +1,62 @@
+{% extends "bases/web.html" %}
+
+{% block content %}
+  <!-- Header-->
+  <header class="py-3">
+    <div class="container px-lg-5">
+      <div class="p-4 p-lg-5 bg-light rounded-3 text-left">
+        <div class="m-4 m-lg-5">
+          <h1 class="display-5 fw-bold">Ninibet API</h1>
+          <p class="fs-5">
+            Explore the capabilities of Ninibet API, designed with simplicity and
+            efficiency in mind. Our comprehensive suite of tools enables
+            developers to quickly integrate advanced features into their
+            applications. Dive into a seamless development experience and
+            transform your ideas into reality with Ninibet API.
+          </p>
+          <a class="btn btn-primary" href="{% url 'swagger' %}">Get Started</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <!-- Page Content-->
+  <section class="pt-4">
+    <div class="container px-lg-5">
+      <!-- Page Features-->
+      <div class="row row-cols-1 row-cols-md-2 gx-lg-5">
+        <div class="col mb-5">
+          <div class="card bg-light border-0 h-100">
+            <div class="card-body text-center p-4 p-lg-5 pt-0 pt-lg-0">
+              <div class="feature bg-primary bg-gradient text-white rounded-3 mb-4 mt-n4">
+                <i class="bi bi-collection"></i>
+              </div>
+              <h2 class="fs-4 fw-bold">
+                <a href="{% url 'swagger' %}" class="link-underline-light">Interactive API Documentation</a>
+              </h2>
+              <p class="mb-0">
+                Access our interactive Swagger UI documentation to quickly learn,
+                test, and implement our API endpoints with ease.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col mb-5">
+          <div class="card bg-light border-0 h-100">
+            <div class="card-body text-center p-4 p-lg-5 pt-0 pt-lg-0">
+              <div class="feature bg-primary bg-gradient text-white rounded-3 mb-4 mt-n4">
+                <i class="bi bi-cloud-download"></i>
+              </div>
+              <h2 class="fs-4 fw-bold">
+                <a href="{% url 'redoc' %}" class="link-underline-light">Elegant API Reference</a>
+              </h2>
+              <p class="mb-0">
+                Explore our Redoc UI for a beautifully designed API reference that
+                makes understanding and utilizing our API a breeze.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock content %}
