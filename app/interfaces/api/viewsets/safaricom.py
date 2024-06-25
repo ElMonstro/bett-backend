@@ -19,10 +19,10 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from app.application.repository.transactions import TransactionRepository
 from app.interfaces.api.serializers import safaricom as safaricom_serializers
 from app.interfaces.api.serializers.safaricom.depo import deposits
 from app.interfaces.api.serializers.safaricom.withdraw import withdrawer_url
-from app.application.repository.transactions import TransactionRepository
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 class SafaricomViewSet(viewsets.GenericViewSet):
     serializer_class = safaricom_serializers.WithdrawPaySerializer
+
     @action(detail=False, permission_classes=[rest_permissions.IsAuthenticated], methods=["post"])
     def depo(self, request):
         """
@@ -50,7 +51,6 @@ class SafaricomViewSet(viewsets.GenericViewSet):
             # Log the error
             logger.exception(str(e))  # noqa: TRY401
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
     @action(
         detail=False,
@@ -100,28 +100,28 @@ class SafaricomViewSet(viewsets.GenericViewSet):
             user = request.user  # Assuming the user is authenticated
             # Process the transaction using TransactionRepository
 
-            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(data, user)
+            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
+                data, user
+            )
 
             logger.info("Transaction processed: %s", transaction_obj)
 
             return Response(
                 {
-                    "ResultCode": 0, 
+                    "ResultCode": 0,
                     "ResultDesc": "Transaction processed successfully",
                     "TransactionID": transaction_obj.transaction_id,
                     "NewBalance": new_balance,
-                    "UpdatedAt": updated_at
+                    "UpdatedAt": updated_at,
                 },
                 status=status.HTTP_200_OK,
             )
         except ValueError as exc:
-            logger.exception("Error processing transaction: %s", exc)
+            logger.exception("Error processing transaction: %s", exc)  # noqa: TRY401
             return Response(
                 {"ResultCode": 1, "ResultDesc": f"Error processing transaction: {exc}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-        
-
 
     @action(
         detail=False,
@@ -144,22 +144,24 @@ class SafaricomViewSet(viewsets.GenericViewSet):
             data = serializer.validated_data
             user = request.user  # Assuming the user is authenticated
             # Process the transaction using TransactionRepository
-            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(data, user)
+            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
+                data, user
+            )
 
             logger.info("Transaction processed: %s", transaction_obj)
 
             return Response(
                 {
-                    "ResultCode": 0, 
+                    "ResultCode": 0,
                     "ResultDesc": "Transaction processed successfully",
                     "TransactionID": transaction_obj.transaction_id,
                     "NewBalance": new_balance,
-                    "UpdatedAt": updated_at
+                    "UpdatedAt": updated_at,
                 },
                 status=status.HTTP_200_OK,
             )
         except ValueError as exc:
-            logger.exception("Error processing transaction: %s", exc)
+            logger.exception("Error processing transaction: %s", exc)  # noqa: TRY401
             return Response(
                 {"ResultCode": 1, "ResultDesc": f"Error processing transaction: {exc}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

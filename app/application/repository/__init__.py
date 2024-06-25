@@ -1,8 +1,8 @@
 from .otps import OTPTokenRepository
 from .rounds import RoundsRepository
+from .transactions import TransactionRepository
 from .users import UserRepository
 from .wallets import WalletRepository
-from .transactions import TransactionRepository
 
 __all__ = [
     "UserRepository",

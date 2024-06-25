@@ -1,15 +1,19 @@
 from django.db import transaction
 from django.utils import timezone
+
 from app.application.repository.base import IRepository
 from app.application.repository.wallets import WalletRepository
-from app.data.models import Transaction, UserWallet
 from app.application.tasks.sms import send_payment_success
+from app.data.models import Transaction
+from app.data.models import UserWallet
+
 
 class TransactionRepository(IRepository):
     """
     Abstraction layer for accessing Transaction objects
     central point for writing and reading from the Transaction table.
     """
+
     model = Transaction
 
     @classmethod
@@ -45,7 +49,7 @@ class TransactionRepository(IRepository):
                 occurred_at=timezone.now(),
                 created_by=user.id,
                 updated_by=user.id,
-                user=user
+                user=user,
             )
 
             # Credit user's wallet
@@ -84,7 +88,7 @@ class TransactionRepository(IRepository):
                 occurred_at=timezone.now(),
                 created_by=user.id,
                 updated_by=user.id,
-                user=user
+                user=user,
             )
 
             # Credit user's wallet

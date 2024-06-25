@@ -42,6 +42,7 @@ class WalletRepository(IRepository):
             raise ValueError(msg) from e
         else:
             return wallet.balance, wallet.updated_at
+        # TODO
 
     @classmethod
     @transaction.atomic

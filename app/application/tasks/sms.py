@@ -26,4 +26,3 @@ def send_payment_success(phone_number, code):
     message = code
     recipient = phone_number
     sms_services.BulkSMSService(message=message, recipient=recipient).process()
-

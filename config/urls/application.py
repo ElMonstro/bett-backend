@@ -14,5 +14,4 @@ urlpatterns = [
     path("gal/", include("app.interfaces.api.routers.galaxy")),
     path("saf/", include("app.interfaces.api.routers.safaricom")),
     path("bonus/", include("app.interfaces.api.routers.bonus")),
-
 ]

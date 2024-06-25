@@ -22,7 +22,6 @@ class WithdrawPaySerializer(serializers.Serializer):
     phone_number = serializers.CharField()
 
 
-
 class ConfirmPaymentSerializer(serializers.Serializer):
     """
     Serializer class for handling payment confirmation requests.
@@ -40,7 +39,6 @@ class ConfirmPaymentSerializer(serializers.Serializer):
     result_code = serializers.CharField()
     timestamp = serializers.CharField()
 
-
     class Meta:
         field_aliases = {
             "phoneNumber": "phone_number",
@@ -49,5 +47,6 @@ class ConfirmPaymentSerializer(serializers.Serializer):
             "transactionDate": "transaction_date",
             "resultCode": "result_code",
         }
+
     def __str__(self):
         return f"Transaction {self.transaction_id}"

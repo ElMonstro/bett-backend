@@ -7,6 +7,7 @@ from app.application.utils.request_factory import AppRequestFactory
 
 LOGGER = AppLogger(__name__)
 
+
 class BulkSMSService(IService):
     """
     A class representing the Bulk SMS service.
@@ -74,5 +75,5 @@ class BulkSMSService(IService):
             "sender_name": self.sender_name,
             "service_id": 0,
             "message": self.message,
-            "h_api_key": self.api_key
+            "h_api_key": self.api_key,
         }
