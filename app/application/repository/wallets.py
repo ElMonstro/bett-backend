@@ -77,3 +77,24 @@ class WalletRepository(IRepository):
     @classmethod
     def get_player_account(cls, user):
         return cls.model.objects.get(user=user)
+
+    @classmethod
+    @transaction.atomic
+    def add_bonus_balance(cls, user, amount):
+        wallet = cls.model.objects.select_for_update().get(user=user)
+        wallet.bonus_balance = F("bonus_balance") + amount
+        wallet.save()
+        wallet.refresh_from_db()
+        return wallet.bonus_balance
+
+    @classmethod
+    @transaction.atomic
+    def deduct_bonus_balance(cls, user, amount):
+        wallet = cls.model.objects.select_for_update().get(user=user)
+        if wallet.bonus_balance < amount:
+            msg = "Insufficient bonus balance"
+            raise ValueError(msg)
+        wallet.bonus_balance = F("bonus_balance") - amount
+        wallet.save()
+        wallet.refresh_from_db()
+        return wallet.bonus_balance

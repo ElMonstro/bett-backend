@@ -19,18 +19,14 @@ class Transaction(BaseModel):
         other fields inherited from BaseModel
     """
 
-    TRANSACTION_TYPES = [
-        ("CREDIT", "Credit"),
-        ("DEBIT", "Debit"),
-    ]
-
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
-    bank_code = models.CharField(max_length=56)
-    reference = models.CharField(max_length=56)
-    status = models.CharField(
-        max_length=56, choices=TransactionStatuses, default=TransactionStatuses.PENDING
-    )
-    type = models.CharField(max_length=56, choices=TRANSACTION_TYPES)
-    account_number = models.CharField(max_length=128)
-    currency = models.CharField(max_length=10)
+    phone_number = models.CharField(max_length=128, null=True, blank=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, null=True)
+    transaction_id = models.CharField(max_length=128, null=True, blank=True)
+    mpesa_receipt = models.CharField(max_length=128, null=True, blank=True)
+    transaction_date = models.CharField(max_length=128, null=True, blank=True)
+    result_code = models.CharField(max_length=128 , null=True, blank=True)
+    timestamp = models.CharField(max_length=128,    null=True, blank=True)
+
+
+    

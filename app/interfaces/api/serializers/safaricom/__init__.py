@@ -1,4 +1,4 @@
-from .serializer import TransactionSafSerializer
+from .serializer import ConfirmPaymentSerializer
 from .serializer import WithdrawPaySerializer
 
-__all__ = ["WithdrawPaySerializer", "TransactionSafSerializer"]
+__all__ = ["WithdrawPaySerializer", "ConfirmPaymentSerializer"]
