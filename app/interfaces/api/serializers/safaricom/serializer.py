@@ -20,3 +20,33 @@ class WithdrawPaySerializer(serializers.Serializer):
 
     amount = serializers.CharField()
     phone_number = serializers.CharField()
+
+
+class ConfirmPaymentSerializer(serializers.Serializer):
+    """
+    Serializer class for handling payment confirmation requests.
+
+    This serializer is used to validate and deserialize the data sent in payment
+    confirmation requests. It defines the fields required for a payment confirmation
+    transaction.
+    """
+
+    amount = serializers.CharField()
+    phone_number = serializers.CharField()
+    transaction_id = serializers.CharField()
+    mpesa_receipt = serializers.CharField()
+    transaction_date = serializers.CharField()
+    result_code = serializers.CharField()
+    timestamp = serializers.CharField()
+
+    class Meta:
+        field_aliases = {
+            "phoneNumber": "phone_number",
+            "transactionId": "transaction_id",
+            "mpesaReceipt": "mpesa_receipt",
+            "transactionDate": "transaction_date",
+            "resultCode": "result_code",
+        }
+
+    def __str__(self):
+        return f"Transaction {self.transaction_id}"

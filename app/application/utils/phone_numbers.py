@@ -19,4 +19,4 @@ def prefix_plus_to_double_zero(phone_number):
     parsed_number = phonenumbers.parse(_phone_number)
     country_code = parsed_number.country_code
     national_number = parsed_number.national_number
-    return f"00{country_code}{national_number}"
+    return f"{country_code}{national_number}"

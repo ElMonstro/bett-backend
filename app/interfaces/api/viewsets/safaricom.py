@@ -19,6 +19,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from app.application.repository.transactions import TransactionRepository
 from app.interfaces.api.serializers import safaricom as safaricom_serializers
 from app.interfaces.api.serializers.safaricom.depo import deposits
 from app.interfaces.api.serializers.safaricom.withdraw import withdrawer_url
@@ -31,7 +32,7 @@ class SafaricomViewSet(viewsets.GenericViewSet):
     serializer_class = safaricom_serializers.WithdrawPaySerializer
 
     @action(detail=False, permission_classes=[rest_permissions.IsAuthenticated], methods=["post"])
-    def deposit(self, request):
+    def depo(self, request):
         """
         Handle POST requests to send a payload for deposit.
         Args:
@@ -50,7 +51,6 @@ class SafaricomViewSet(viewsets.GenericViewSet):
             # Log the error
             logger.exception(str(e))  # noqa: TRY401
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
     @action(
         detail=False,
@@ -81,17 +81,15 @@ class SafaricomViewSet(viewsets.GenericViewSet):
     @action(
         detail=False,
         methods=["post"],
-        serializer_class=safaricom_serializers.TransactionSafSerializer,
+        serializer_class=safaricom_serializers.ConfirmPaymentSerializer,
     )
     def confirmation_url(self, request):
         """
         Process a transaction.
-
         Args:
-            request (Request): The incoming HTTP request.
-
+        request (Request): The incoming HTTP request.
         Returns:
-            Response: The HTTP response containing the result of the transaction.
+        Response: The HTTP response containing the result of the transaction.
         """
         serializer = self.get_serializer(data=request.data)
         if not serializer.is_valid():
@@ -99,16 +97,72 @@ class SafaricomViewSet(viewsets.GenericViewSet):
 
         try:
             data = serializer.validated_data
-            # Process the data (e.g., save to a file, send to another service)
-            logger.info("Data received: %s", data)
-            # Add your data processing logic here
+            user = request.user  # Assuming the user is authenticated
+            # Process the transaction using TransactionRepository
+
+            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
+                data, user
+            )
+
+            logger.info("Transaction processed: %s", transaction_obj)
+
             return Response(
-                {"ResultCode": 0, "ResultDesc": "Data received successfully"},
+                {
+                    "ResultCode": 0,
+                    "ResultDesc": "Transaction processed successfully",
+                    "TransactionID": transaction_obj.transaction_id,
+                    "NewBalance": new_balance,
+                    "UpdatedAt": updated_at,
+                },
                 status=status.HTTP_200_OK,
             )
         except ValueError as exc:
-            logger.exception("Error processing data: %s", exc)  # noqa: TRY401
+            logger.exception("Error processing transaction: %s", exc)  # noqa: TRY401
             return Response(
-                {"ResultCode": 1, "ResultDesc": f"Error processing data: {exc}"},
+                {"ResultCode": 1, "ResultDesc": f"Error processing transaction: {exc}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        serializer_class=safaricom_serializers.ConfirmPaymentSerializer,
+    )
+    def withdraw_confirmation_url(self, request):
+        """
+        Process a transaction.
+        Args:
+        request (Request): The incoming HTTP request.
+        Returns:
+        Response: The HTTP response containing the result of the transaction.
+        """
+        serializer = self.get_serializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            data = serializer.validated_data
+            user = request.user  # Assuming the user is authenticated
+            # Process the transaction using TransactionRepository
+            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
+                data, user
+            )
+
+            logger.info("Transaction processed: %s", transaction_obj)
+
+            return Response(
+                {
+                    "ResultCode": 0,
+                    "ResultDesc": "Transaction processed successfully",
+                    "TransactionID": transaction_obj.transaction_id,
+                    "NewBalance": new_balance,
+                    "UpdatedAt": updated_at,
+                },
+                status=status.HTTP_200_OK,
+            )
+        except ValueError as exc:
+            logger.exception("Error processing transaction: %s", exc)  # noqa: TRY401
+            return Response(
+                {"ResultCode": 1, "ResultDesc": f"Error processing transaction: {exc}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
