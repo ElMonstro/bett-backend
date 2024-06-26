@@ -284,6 +284,8 @@ env.sh
 # Jetbrains
 .idea
 
+betford-local-exports.sh
+
 
 
 
