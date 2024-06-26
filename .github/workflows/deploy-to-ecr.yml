@@ -1,8 +1,7 @@
 name: Build and push Ninibet backent to ECR
 on:
     push:
-        branches: [main]
-
+        branches: [develop]
 
 jobs:
     build-and-push:
