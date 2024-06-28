@@ -84,6 +84,7 @@ class SafaricomViewSet(viewsets.GenericViewSet):
         detail=False,
         methods=["post"],
         serializer_class=safaricom_serializers.ConfirmPaymentSerializer,
+        permission_classes=[rest_permissions.AllowAny],
     )
     def confirmation_url(self, request):
         """
@@ -143,6 +144,7 @@ class SafaricomViewSet(viewsets.GenericViewSet):
         detail=False,
         methods=["post"],
         serializer_class=safaricom_serializers.ConfirmPaymentSerializer,
+        permission_classes=[rest_permissions.AllowAny],
     )
     def withdraw_confirmation_url(self, request):
         """
