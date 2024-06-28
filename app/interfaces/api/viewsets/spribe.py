@@ -132,6 +132,9 @@ class Spribe(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.process()
         response_data = serializer.response_data
+
+        msg = f"Withdrawal request processed: {response_data}"
+        LOGGER.info(msg)
         return Response(response_data, status=response_data.get("code"))
 
     @decorators.action(
