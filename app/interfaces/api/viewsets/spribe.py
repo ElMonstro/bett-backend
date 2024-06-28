@@ -9,11 +9,14 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 
 from app.application.utils import tokens
+from app.application.utils.loggers import AppLogger
 from app.interfaces.api.serializers import spribe as spribe_serializers
 from app.interfaces.api.serializers.spribe import examples as spribe_examples
 from app.interfaces.api.serializers.spribe import inline_serializers as spribe_inline_serializers
 
 API_RESPONSE = spribe_serializers.Response
+
+LOGGER = AppLogger(__name__)
 
 
 class Spribe(viewsets.GenericViewSet):
@@ -123,10 +126,15 @@ class Spribe(viewsets.GenericViewSet):
     )
     def withdraw(self, request, pk=None):
         """Handle withdrawals."""
+        msg = f"Withdrawal request received: {request}"
+        LOGGER.info(msg)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.process()
         response_data = serializer.response_data
+
+        msg = f"Withdrawal request processed: {response_data}"
+        LOGGER.info(msg)
         return Response(response_data, status=response_data.get("code"))
 
     @decorators.action(

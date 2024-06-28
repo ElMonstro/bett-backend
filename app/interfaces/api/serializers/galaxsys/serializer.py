@@ -16,7 +16,8 @@ class DataValidator(serializers.Serializer):
         for attr in self.required_attrs:
             if attr not in attrs:
                 raise serializers.ValidationError(
-                    {"error_code": 17, "error_message": f"Request Parameter Missing: {attr}"}
+                    detail={"error_code": 17,
+                     "error_message": f"Request Parameter Missing: {attr}"}
                 )
         return True
 
@@ -41,7 +42,7 @@ class DataValidator(serializers.Serializer):
     def validate_serializer_operator_id(self, operator_id):
         if operator_id != settings.GALAXSYS_OPERATOR_ID:
             raise serializers.ValidationError(
-                {"error_code": 15, "error_message": "Wrong Operator id"}
+               detail= {"error_code": 15, "error_message": "Wrong Operator id"}
             )
         return True
 
