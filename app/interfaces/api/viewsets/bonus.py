@@ -39,7 +39,7 @@ class BonusViewSet(viewsets.GenericViewSet):
                 {"ResultCode": 1, "ResultDesc": f"Error adding bonus balance: {exc}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return Response(
                 {"ResultCode": 2, "ResultDesc": f"Error: {exc}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -74,7 +74,7 @@ class BonusViewSet(viewsets.GenericViewSet):
                 {"ResultCode": 1, "ResultDesc": f"Error deducting bonus balance: {exc}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return Response(
                 {"ResultCode": 2, "ResultDesc": f"Error: {exc}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
