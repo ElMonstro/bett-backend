@@ -126,7 +126,7 @@ class Spribe(viewsets.GenericViewSet):
     )
     def withdraw(self, request, pk=None):
         """Handle withdrawals."""
-        msg = f"Withdrawal request received: {request}"
+        msg = f"Withdrawal request received: {request.data}"
         LOGGER.info(msg)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
