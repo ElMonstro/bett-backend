@@ -20,6 +20,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from app.application.repository.transactions import TransactionRepository
+from app.application.repository.users import UserRepository
 from app.interfaces.api.serializers import safaricom as safaricom_serializers
 from app.interfaces.api.serializers.safaricom.depo import deposits
 from app.interfaces.api.serializers.safaricom.withdraw import withdrawer_url
@@ -70,8 +71,9 @@ class SafaricomViewSet(viewsets.GenericViewSet):
         Response: The HTTP response containing the response data and status.
         """
         try:
+            user=request.user
             response_data, response_status = withdrawer_url(
-                request.data, safaricom_serializers.WithdrawPaySerializer
+                request.data, safaricom_serializers.WithdrawPaySerializer, user
             )
             return Response(response_data, status=response_status)
         except requests.exceptions.RequestException as e:
@@ -97,8 +99,22 @@ class SafaricomViewSet(viewsets.GenericViewSet):
 
         try:
             data = serializer.validated_data
-            user = request.user  # Assuming the user is authenticated
-            # Process the transaction using TransactionRepository
+            # Add '+' prefix to the phone number if it's not present
+            cleaned_phone_number = data["phone_number"]
+            if not cleaned_phone_number.startswith("+"):
+                cleaned_phone_number = "+" + cleaned_phone_number
+
+            # Retrieve user from the database where phone_number = cleaned_phone_number
+            user = UserRepository.get_user_by_phone_number(cleaned_phone_number)
+
+            if not user:
+                msg = "User not found in the database"
+                raise ValueError(msg)  # noqa: TRY301
+
+            # Check if the cleaned phone number matches the user's phone number in the database
+            if cleaned_phone_number != user.phone_number:
+                msg = "Phone number mismatch"
+                raise ValueError(msg)  # noqa: TRY301
 
             transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
                 data, user
@@ -142,7 +158,22 @@ class SafaricomViewSet(viewsets.GenericViewSet):
 
         try:
             data = serializer.validated_data
-            user = request.user  # Assuming the user is authenticated
+            # Add '+' prefix to the phone number if it's not present
+            cleaned_phone_number = data["phone_number"]
+            if not cleaned_phone_number.startswith("+"):
+                cleaned_phone_number = "+" + cleaned_phone_number
+
+            # Retrieve user from the database where phone_number = cleaned_phone_number
+            user = UserRepository.get_user_by_phone_number(cleaned_phone_number)
+
+            if not user:
+                msg = "User not found in the database"
+                raise ValueError(msg)  # noqa: TRY301
+
+            # Check if the cleaned phone number matches the user's phone number in the database
+            if cleaned_phone_number != user.phone_number:
+                msg = "Phone number mismatch"
+                raise ValueError(msg)  # noqa: TRY301
             # Process the transaction using TransactionRepository
             transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
                 data, user
