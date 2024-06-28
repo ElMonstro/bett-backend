@@ -52,7 +52,7 @@ class User(
     currency = models.CharField(
         _("currency"),
         choices=choices.Currencies.choices,
-        default=choices.Currencies.ETB,
+        default=choices.Currencies.KES,
     )
 
     objects = UserManager()
