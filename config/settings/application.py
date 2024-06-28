@@ -1,4 +1,5 @@
 """Application Specific Settings."""
+from datetime import timedelta
 
 import environ
 
@@ -23,6 +24,12 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 25,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=45),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+}
+
 
 # SPECTACULAR SETTINGS
 SPECTACULAR_SETTINGS = {

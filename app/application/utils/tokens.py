@@ -11,7 +11,7 @@ class GameToken(Token):
     """A specialized subclass of Token for generating tokens specifically for
     game-related use cases."""
 
-    TOKEN_LIFETIME = timedelta(minutes=5)
+    TOKEN_LIFETIME = timedelta(minutes=120)
     TOKEN_TYPE = "game"  # noqa: S105
     token_type = TOKEN_TYPE
     lifetime = TOKEN_LIFETIME
