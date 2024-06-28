@@ -32,14 +32,14 @@ class TestSTP(AbstractAPITestCase):
             "transactionType": 'CREDIT',
             "payout": {
                 "amount": 1200,
-                "currency": "ETB"},
+                "currency": "KES"},
             "payoutFactor": 1.25,
             "isFreeRound": True,
             "freeRoundCondition": {
                 "campaign": "adhhadfgyatd",
                 "conversion": {
                     "value": 100,
-                    "currency": "ETB"
+                    "currency": "KES"
                 }
 
             }
@@ -53,13 +53,13 @@ class TestSTP(AbstractAPITestCase):
             "transactionType": 'DEBIT',
             "stake": {
                 "amount": 100,
-                "currency": "ETB"
+                "currency": "KES"
             }, "isFreeRound": True,
             "freeRoundCondition": {
                 "campaign": "adhhadfgyatd",
                 "conversion": {
                     "value": 100,
-                    "currency": "ETB"
+                    "currency": "KES"
                 }
 
             }
