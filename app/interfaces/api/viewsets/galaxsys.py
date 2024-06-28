@@ -86,12 +86,12 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             "playerId": user_id,
             "userName": user.username,
             "balance": balance,
-            "birtDate": "",
-            "email": "",
-            "gender": "",
+            "birtDate": "1991-03-09 00:00:00.000",
+            "email": "email@email.com",
+            "gender": 1,
             "isReal": False,
-            "firstName": "",
-            "lastName": "",
+            "firstName": "Jane",
+            "lastName": "Doe",
             "signature": signature,
         }
         return GalaxyViewSet.standard_response(response, status.HTTP_200_OK)
