@@ -66,7 +66,7 @@ class Stp(viewsets.GenericViewSet):
                 "displayName": f"{user.name}",
                 "balance": {
                     "amount": int(balance * 100),  # balance is in cents
-                    "currency": Currencies.ETB,
+                    "currency": Currencies.KES,
                     "updatedOn": updated_at,
                 },
             },
@@ -340,7 +340,7 @@ class STPWallet(viewsets.GenericViewSet):
                             "operatorTransactionId": transaction_identifier,
                             "balance": {
                                 "amount": balance,
-                                "currency": "ETB",
+                                "currency": "KES",
                                 "updatedOn": updated_at,
                             },
                             "timestamp": transaction_timestamp,

@@ -33,7 +33,7 @@ class SpribeMixin(AbstractAPITestCase):
             "user_token": str(token),
             "session_token": "SESIOASNEUOJAS",
             "platform": "mobile",
-            "currency": choices.Currencies.ETB,
+            "currency": choices.Currencies.KES,
         }
         response = self.client.post("/spribe/auth", data=payload)
         assert response.status_code == status.HTTP_200_OK, response.data
@@ -42,7 +42,7 @@ class SpribeMixin(AbstractAPITestCase):
             "message": "Ok",
             "data": {
                 "balance": 0,
-                "currency": "ETB",
+                "currency": "KES",
                 "user_id": self.user.pk,
                 "username": self.user.username,
             },
@@ -53,7 +53,7 @@ class SpribeMixin(AbstractAPITestCase):
             "user_token": "INVALIDTOKENITA",
             "session_token": "SESIOASNEUOJAS",
             "platform": "mobile",
-            "currency": choices.Currencies.ETB,
+            "currency": choices.Currencies.KES,
         }
         response = self.client.post("/spribe/auth", data=payload)
         assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.data
@@ -65,7 +65,7 @@ class SpribeMixin(AbstractAPITestCase):
             "user_token": "INVALIDTOKENITA",
             "session_token": "SESIOASNEUOJAS",
             "platform": "mobile",
-            "currency": choices.Currencies.ETB,
+            "currency": choices.Currencies.KES,
         }
         with patch.object(spribe_serializers.Auth, "pre_process") as mock_obj:
             mock_obj.side_effect = ValueError

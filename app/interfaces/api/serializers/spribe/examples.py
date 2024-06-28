@@ -12,7 +12,7 @@ auth_ok_response = OpenApiExample(
             "user_id": str(uuid.uuid4()),
             "username": "+251******",
             "balance": 500,
-            "currency": "ETB",
+            "currency": "KES",
         },
     },
     response_only=True,
