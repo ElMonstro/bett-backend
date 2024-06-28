@@ -49,7 +49,9 @@ class Withdraw(UserInRequest):
         Validator.validate_session_token(
             self.request_data.get("session_token"), self.request_data.get("user_id")
         )
-        amount = self.request_data.get("amount")
+        amount = (
+                self.request_data.get("amount") / 1000
+        )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
         if self.player_has_empty_balance or self.player_has_insufficient_balance(
             amount,
         ):
