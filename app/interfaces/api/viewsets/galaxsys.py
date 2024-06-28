@@ -85,6 +85,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             "message": "Success",
             "playerId": user_id,
             "userName": user.username,
+            "currencyId": user.currency,
             "balance": balance,
             "birtDate": "1991-03-09 00:00:00.000",
             "email": "email@email.com",
