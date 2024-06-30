@@ -62,10 +62,10 @@ class Withdraw(UserInRequest):
         """
         super().perform_process()
         amount = (
-                self.request_data.get("amount") / 1000
+            self.request_data.get("amount") / 1000
         )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
         if self.player_has_empty_balance or self.player_has_insufficient_balance(
-                amount,
+            amount,
         ):
             raise custom_exception.InsufficentFundsError
         spribe_round = RoundsRepository.create_round(
