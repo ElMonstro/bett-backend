@@ -85,7 +85,7 @@ class TestSTP(AbstractAPITestCase):
         assert response.status_code == 200
         assert response.data["accountId"] == str(self.user.id)
         assert response.data["displayName"] == self.user.name
-        assert response.data["balance"]["amount"] == self.user_wallet.balance
+        assert response.data["balance"]["amount"] == int(self.user_wallet.balance * 100)
         assert type(response.data["balance"]["amount"]) is int
 
     def test_can_debit(self):
@@ -98,7 +98,7 @@ class TestSTP(AbstractAPITestCase):
         assert (response.data['balance']['amount'] == int(self.user_wallet.balance * 100)
                 - self.payload_debit['stake']['amount'])
         self.user_wallet.refresh_from_db()
-        assert self.user_wallet.balance == self.initial_balance - (self.payload_debit['stake']['amount'] / 100)
+        assert float(self.user_wallet.balance) == float(self.initial_balance - (self.payload_debit['stake']['amount'] / 100))
 
     def test_can_credit(self):
         url = f"/stp/wallet/{self.user.id}/credit"
@@ -106,9 +106,11 @@ class TestSTP(AbstractAPITestCase):
         response = self.client.post(url, data=self.payload_credit, format='json')
         assert response.status_code == status.HTTP_200_OK
         assert response.data['operatorTransactionId'] is not None
-        assert response.data['balance']['amount'] == self.user_wallet.balance + (self.payload_credit['payout']['amount']/100)
+        assert response.data['balance']['amount'] == (self.user_wallet.balance * 100) + self.payload_credit['payout'][
+            'amount']
         self.user_wallet.refresh_from_db()
-        assert self.user_wallet.balance == self.initial_balance + (self.payload_credit['payout']['amount']/100)
+        assert float(self.user_wallet.balance) == float(self.initial_balance) + float(
+            self.payload_credit['payout']['amount'] / 100)
 
     def test_can_get_stp_transaction(self):
         self.transaction = STPTransaction.objects.create(balance=1200, account_id=self.user.id,

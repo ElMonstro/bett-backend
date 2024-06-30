@@ -2,6 +2,7 @@
 Module for handling deposit requests.
 
 """
+
 import logging
 from decimal import Decimal
 
@@ -52,7 +53,6 @@ def withdrawer_url(request_data, serializer_class, user):
         # Check if the user has enough balance
         if wallet < withdraw_amount:
             return {"error": "Insufficient balance"}, status.HTTP_400_BAD_REQUEST
-
 
         # Map the fields to what the external service expects
         payload = {

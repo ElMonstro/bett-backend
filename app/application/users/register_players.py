@@ -29,6 +29,7 @@ def process_player_registration(phone_number, password):
     send_sms_async(user.phone_number, token.code)
     return user
 
+
 def send_sms_async(phone_number, code):
     """Asynchronously sends an SMS message to a specified phone number with a verification code.
     Args:
@@ -38,9 +39,10 @@ def send_sms_async(phone_number, code):
     try:
         send_sms(phone_number, code)
     except Exception:  # pylint: disable=broad-except
-        LOGGER.exception("SMS service is down")        
+        LOGGER.exception("SMS service is down")
         # Here, we're logging the error but not raising an exception
         # This prevents the SMS error from affecting the main process
+
 
 def register_player(*, phone_number, password):
     """Creates a new user account with the specified phone number and password.

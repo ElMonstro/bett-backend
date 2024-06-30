@@ -44,8 +44,8 @@ class Deposit(Withdraw):
             game_id=self.request_data.get("game"),
             round_type=choices.RoundTypes.WIN,
         )
-
-        WalletRepository.credit(user=self.player, amount=amount)
+        current_balance = self.player_balance()
+        new_balance, updated_at = WalletRepository.credit(user=self.player, amount=amount)
 
         self.set_response_data(
             {
@@ -54,8 +54,8 @@ class Deposit(Withdraw):
                     "operator_tx_id": spribe_round.id,
                     "provider": spribe_round.provider,
                     "provider_tx_id": spribe_round.provider_round_id,
-                    "old_balance": self.player_balance,
-                    "new_balance": self.player_balance + self.request_data.get("amount"),
+                    "old_balance": current_balance,
+                    "new_balance": int(new_balance * 1000),
                     "currency": self.player.currency,
                 },
                 "code": status.HTTP_200_OK,

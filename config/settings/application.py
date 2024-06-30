@@ -1,4 +1,5 @@
 """Application Specific Settings."""
+
 from datetime import timedelta
 
 import environ

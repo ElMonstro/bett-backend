@@ -42,5 +42,6 @@ class STPCreditTransactionSerializer(serializers.Serializer):
         data["payout_factor"] = data.pop("payoutFactor", None)
         data["is_free_round"] = data.pop("isFreeRound", None)
         data["free_round_condition"] = data.pop("freeRoundCondition", None)
+        data["payout_factor"] = 1.00
 
         return super().to_internal_value(data)
