@@ -62,10 +62,10 @@ class Withdraw(UserInRequest):
         """
         super().perform_process()
         amount = (
-            self.request_data.get("amount") / 1000
+                self.request_data.get("amount") / 1000
         )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
         if self.player_has_empty_balance or self.player_has_insufficient_balance(
-            amount,
+                amount,
         ):
             raise custom_exception.InsufficentFundsError
         spribe_round = RoundsRepository.create_round(
@@ -76,7 +76,8 @@ class Withdraw(UserInRequest):
             game_id=self.request_data.get("game"),
             round_type=choices.RoundTypes.BET,
         )
-        WalletRepository.debit(user=self.player, amount=amount)
+        current_balance = self.player_balance()
+        new_balance, updated_at = WalletRepository.debit(user=self.player, amount=amount)
 
         self.set_response_data(
             {
@@ -85,8 +86,8 @@ class Withdraw(UserInRequest):
                     "operator_tx_id": spribe_round.id,
                     "provider": spribe_round.provider,
                     "provider_tx_id": spribe_round.provider_round_id,
-                    "old_balance": self.player_balance,
-                    "new_balance": self.player_balance - self.request_data.get("amount"),
+                    "old_balance": current_balance,
+                    "new_balance": int(new_balance * 1000),
                     "currency": self.player.currency,
                 },
                 "code": status.HTTP_200_OK,
@@ -111,8 +112,8 @@ class Withdraw(UserInRequest):
             "message": "Duplicate transaction.",
             "data": {
                 "operator_tx_id": self.get_transfer_id,
-                "new_balance": self.player_balance,
-                "old_balance": self.player_balance,
+                "new_balance": self.player_balance(),
+                "old_balance": self.player_balance(),
                 "user_id": self.player.id,
                 "currency": self.player.currency,
                 "provider": self.request_data.get("provider"),
