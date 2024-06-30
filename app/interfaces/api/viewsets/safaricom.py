@@ -177,7 +177,7 @@ class SafaricomViewSet(viewsets.GenericViewSet):
                 msg = "Phone number mismatch"
                 raise ValueError(msg)  # noqa: TRY301
             # Process the transaction using TransactionRepository
-            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
+            transaction_obj, new_balance, updated_at = TransactionRepository.transaction_debit(
                 data, user
             )
 
