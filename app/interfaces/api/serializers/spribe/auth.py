@@ -18,7 +18,7 @@ class UserInfo:
         return {
             "user_id": self.player.id,
             "username": self.player.username,
-            "balance": self.player_balance,
+            "balance": self.player_balance(),
             "currency": self.player.currency,
         }
 

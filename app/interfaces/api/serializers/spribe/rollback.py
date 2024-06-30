@@ -35,15 +35,18 @@ class RollBack(Withdraw):
 
         if not rollback_round:
             raise custom_exception.InvalidRollbackTransactionError
+        old_balance = self.player_balance()
         match rollback_round.round_type:
             case choices.RoundTypes.WIN:
-                WalletRepository.debit(user=self.player, amount=rollback_round.win_amount)
-                new_balance = self.player_balance - rollback_round.win_amount
+                new_balance, updated_at = WalletRepository.debit(
+                    user=self.player, amount=rollback_round.win_amount
+                )
             case choices.RoundTypes.ROLLBACK:
                 raise custom_exception.InvalidRollbackTransactionError
             case choices.RoundTypes.BET:
-                WalletRepository.credit(user=self.player, amount=rollback_round.bet_amount)
-                new_balance = self.player_balance + rollback_round.bet_amount
+                new_balance, updated_at = WalletRepository.credit(
+                    user=self.player, amount=rollback_round.bet_amount
+                )
 
         spribe_round = RoundsRepository.create_round(
             user=self.player,
@@ -60,8 +63,8 @@ class RollBack(Withdraw):
                     "operator_tx_id": spribe_round.id,
                     "provider": spribe_round.provider,
                     "provider_tx_id": spribe_round.provider_round_id,
-                    "old_balance": self.player_balance,
-                    "new_balance": new_balance,
+                    "old_balance": old_balance,
+                    "new_balance": int(new_balance * 1000),
                     "currency": self.player.currency,
                 },
                 "code": status.HTTP_200_OK,
