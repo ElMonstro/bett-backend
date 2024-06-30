@@ -34,7 +34,7 @@ class Deposit(Withdraw):
             None: Nonetype
         """
         amount = (
-                self.request_data.get("amount") / 1000
+            self.request_data.get("amount") / 1000
         )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
         spribe_round = RoundsRepository.create_round(
             user=self.player,

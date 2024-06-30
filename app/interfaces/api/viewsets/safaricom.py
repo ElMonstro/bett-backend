@@ -71,7 +71,7 @@ class SafaricomViewSet(viewsets.GenericViewSet):
         Response: The HTTP response containing the response data and status.
         """
         try:
-            user=request.user
+            user = request.user
             response_data, response_status = withdrawer_url(
                 request.data, safaricom_serializers.WithdrawPaySerializer, user
             )
@@ -110,12 +110,12 @@ class SafaricomViewSet(viewsets.GenericViewSet):
 
             if not user:
                 msg = "User not found in the database"
-                raise ValueError(msg)  # noqa: TRY301
+                raise ValueError(msg)
 
             # Check if the cleaned phone number matches the user's phone number in the database
             if cleaned_phone_number != user.phone_number:
                 msg = "Phone number mismatch"
-                raise ValueError(msg)  # noqa: TRY301
+                raise ValueError(msg)
 
             transaction_obj, new_balance, updated_at = TransactionRepository.transaction_credit(
                 data, user
@@ -170,12 +170,12 @@ class SafaricomViewSet(viewsets.GenericViewSet):
 
             if not user:
                 msg = "User not found in the database"
-                raise ValueError(msg)  # noqa: TRY301
+                raise ValueError(msg)
 
             # Check if the cleaned phone number matches the user's phone number in the database
             if cleaned_phone_number != user.phone_number:
                 msg = "Phone number mismatch"
-                raise ValueError(msg)  # noqa: TRY301
+                raise ValueError(msg)
             # Process the transaction using TransactionRepository
             transaction_obj, new_balance, updated_at = TransactionRepository.transaction_debit(
                 data, user
