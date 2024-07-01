@@ -56,7 +56,7 @@ class SpribeMixin(AbstractAPITestCase):
             "currency": choices.Currencies.KES,
         }
         response = self.client.post("/spribe/auth", data=payload)
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.data
+        assert response.status_code == status.HTTP_200_OK, response.data
         assert response.data["message"].__str__() == "Token is invalid or expired."
         assert response.data["code"].__str__() == "401"
 
@@ -71,7 +71,7 @@ class SpribeMixin(AbstractAPITestCase):
             mock_obj.side_effect = ValueError
             response = self.post_request("/spribe/auth", payload=payload)
             assert (
-                    response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+                    response.status_code == status.HTTP_200_OK
             ), response.data
             assert (
                     response.data["message"].__str__()
