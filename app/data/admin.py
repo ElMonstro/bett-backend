@@ -1,7 +1,8 @@
 from django.contrib import admin
 
-from app.data.models import ApiKey, UserWallet
+from app.data.models import ApiKey
 from app.data.models import User
+from app.data.models import UserWallet
 
 
 @admin.register(User)
@@ -10,9 +11,16 @@ class UserAdmin(admin.ModelAdmin):
     list_filter = ("is_staff", "is_active")
     search_fields = ("username",)
     ordering = ("username",)
-    readonly_fields = ("phone_number", "username", "name",
-                       "password", "last_login",
-                       "occurred_at", "currency", "system_generated",)
+    readonly_fields = (
+        "phone_number",
+        "username",
+        "name",
+        "password",
+        "last_login",
+        "occurred_at",
+        "currency",
+        "system_generated",
+    )
     fields = (
         "phone_number",
         "name",
@@ -32,8 +40,8 @@ class ApiKeyAdmin(admin.ModelAdmin):
 
 @admin.register(UserWallet)
 class UserWalletAdmin(admin.ModelAdmin):
-    list_display = ("user", "balance", "bonus_balance",)
-    search_fields = ("user",)
+    list_display = ("user", "balance", "bonus_balance")
+    ordering = ("balance",)
     readonly_fields = (
         "user",
         "updated_by",
