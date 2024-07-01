@@ -164,9 +164,11 @@ class SafaricomViewSet(viewsets.GenericViewSet):
             cleaned_phone_number = data["phone_number"]
             if not cleaned_phone_number.startswith("+"):
                 cleaned_phone_number = "+" + cleaned_phone_number
+                logger.info("Cleaned phone number: %s", cleaned_phone_number)   
 
             # Retrieve user from the database where phone_number = cleaned_phone_number
             user = UserRepository.get_user_by_phone_number(cleaned_phone_number)
+            logger.info("User: %s", user)
 
             if not user:
                 msg = "User not found in the database"
