@@ -26,3 +26,4 @@ class Transaction(BaseModel):
     transaction_date = models.CharField(max_length=128, default="", blank=True)
     result_code = models.CharField(max_length=128, default="", blank=True)
     timestamp = models.CharField(max_length=128, default="", blank=True)
+    type = models.CharField(max_length=128, default="", blank=True)
