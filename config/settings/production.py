@@ -12,7 +12,7 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 INTERNAL_HOST = [gethostname(), *list(set(gethostbyname_ex(gethostname())[2]))]
 ALLOWED_HOSTS = INTERNAL_HOST + env(
     "DJANGO_ALLOWED_HOSTS",
-    default=".betford.com",
+    default=".ninibet.co.ke",
 ).split(",")
 
 # DATABASES
