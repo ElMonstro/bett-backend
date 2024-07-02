@@ -419,6 +419,19 @@ class GalaxsysItemsRepository(IRepository):
                         }
                     )
                     continue
+                if item.get("bet_tx_id"):
+                    bet_exists = cls.get_item_if_exists(item["bet_tx_id"])
+                    if not bet_exists:
+                        response.append(
+                            {
+                                "externalTxId": item.get("id"),
+                                "balance": 0.0,
+                                "metadata": item.get("metadata"),
+                                "info": item.get("info"),
+                                "errorCode": 7,
+                            }
+                        )
+                        continue
                 exists = cls.get_item_if_exists(item["tx_id"])
                 if exists:
                     response.append(

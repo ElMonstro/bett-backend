@@ -140,7 +140,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         """
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
         token = serializer.validated_data["token"]
         token = GameToken(token)
         user_id = token.get("user_id")
@@ -204,7 +203,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             except Exception as e:
                 logging.exception(e)
             if response and response[0] == "NULL":
-                response = "NULL"
+                response = None
 
         else:
             """

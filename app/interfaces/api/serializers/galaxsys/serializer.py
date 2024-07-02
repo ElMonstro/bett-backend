@@ -71,6 +71,7 @@ class DataValidator(serializers.Serializer):
         try:
             token = GameToken(token, verify=False)
         except Exception:
+
             raise CustomGalaxsysException(
                 detail=f"Session not found", error_code=2
             ) from None
@@ -80,7 +81,6 @@ class DataValidator(serializers.Serializer):
             raise CustomGalaxsysException(
                 detail=f"Session expired", error_code=3
             ) from None
-
         return True
 
     def to_internal_value(self, data):
@@ -154,7 +154,7 @@ class BetItemSerializer(DataValidator, serializers.Serializer):
     player_id = serializers.CharField(required=False)
     token = serializers.CharField(required=False)
     game_id = serializers.IntegerField(required=False)
-    round_id = serializers.CharField(required=False)
+    round_id = serializers.CharField(required=False, allow_null=True)
     tx_id = serializers.CharField(required=False)
     operation_type = serializers.IntegerField(required=False)
     currency_id = serializers.CharField(required=False)
@@ -229,7 +229,7 @@ class BetTransactionSerializer(DataValidator, serializers.Serializer):
 class WinItemSerializer(DataValidator, serializers.Serializer):
     player_id = serializers.CharField(required=False)
     game_id = serializers.IntegerField(required=False)
-    round_id = serializers.CharField(required=False)
+    round_id = serializers.CharField(required=False, allow_null=True)
     tx_id = serializers.CharField(required=False)
     operation_type = serializers.IntegerField(required=False)
     bet_tx_id = serializers.CharField(required=False)
