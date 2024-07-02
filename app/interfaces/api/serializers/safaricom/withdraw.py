@@ -4,10 +4,13 @@ Module for handling deposit requests.
 """
 
 import logging
+from decimal import Decimal
 
 import requests
 from django.conf import settings
 from rest_framework import status
+
+from app.application.repository.wallets import WalletRepository
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -17,7 +20,7 @@ base_url = settings.MPESA_BASE_URL
 url_path = f"{base_url}/payment/withdraw"
 
 
-def withdrawer_url(request_data, serializer_class):
+def withdrawer_url(request_data, serializer_class, user):
     """
     Function to handle withdraw requests.
 
@@ -37,6 +40,19 @@ def withdrawer_url(request_data, serializer_class):
 
         # Get the validated payload data from the serializer
         validated_data = serializer.validated_data
+        # Get the user's wallet
+        wallet = WalletRepository.get_wallet_info(user)[0]
+
+        # Ensure wallet is a Decimal
+        if not isinstance(wallet, Decimal):
+            return {"error": "Invalid wallet data"}, status.HTTP_400_BAD_REQUEST
+
+        # Convert amount to Decimal for comparison
+        withdraw_amount = Decimal(str(validated_data["amount"]))
+
+        # Check if the user has enough balance
+        if wallet < withdraw_amount:
+            return {"error": "Insufficient balance"}, status.HTTP_400_BAD_REQUEST
 
         # Map the fields to what the external service expects
         payload = {

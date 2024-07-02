@@ -50,6 +50,7 @@ class TransactionRepository(IRepository):
                 created_by=user.id,
                 updated_by=user.id,
                 user=user,
+                type="deposit",
             )
 
             # Credit user's wallet
@@ -89,6 +90,7 @@ class TransactionRepository(IRepository):
                 created_by=user.id,
                 updated_by=user.id,
                 user=user,
+                type="withdraw",
             )
 
             # Credit user's wallet

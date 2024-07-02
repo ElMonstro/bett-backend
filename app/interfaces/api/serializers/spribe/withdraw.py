@@ -49,11 +49,6 @@ class Withdraw(UserInRequest):
         Validator.validate_session_token(
             self.request_data.get("session_token"), self.request_data.get("user_id")
         )
-        amount = self.request_data.get("amount")
-        if self.player_has_empty_balance or self.player_has_insufficient_balance(
-            amount,
-        ):
-            raise custom_exception.InsufficentFundsError
 
         if RoundsRepository.round_exists(self.request_data.get("provider_tx_id")):
             detail = self.get_duplicate_transaction_detail()
@@ -69,6 +64,10 @@ class Withdraw(UserInRequest):
         amount = (
             self.request_data.get("amount") / 1000
         )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
+        if self.player_has_empty_balance or self.player_has_insufficient_balance(
+            amount,
+        ):
+            raise custom_exception.InsufficentFundsError
         spribe_round = RoundsRepository.create_round(
             user=self.player,
             bet_amount=amount,
@@ -77,7 +76,8 @@ class Withdraw(UserInRequest):
             game_id=self.request_data.get("game"),
             round_type=choices.RoundTypes.BET,
         )
-        WalletRepository.debit(user=self.player, amount=amount)
+        current_balance = self.player_balance()
+        new_balance, updated_at = WalletRepository.debit(user=self.player, amount=amount)
 
         self.set_response_data(
             {
@@ -86,8 +86,8 @@ class Withdraw(UserInRequest):
                     "operator_tx_id": spribe_round.id,
                     "provider": spribe_round.provider,
                     "provider_tx_id": spribe_round.provider_round_id,
-                    "old_balance": self.player_balance,
-                    "new_balance": self.player_balance - self.request_data.get("amount"),
+                    "old_balance": current_balance,
+                    "new_balance": int(new_balance * 1000),
                     "currency": self.player.currency,
                 },
                 "code": status.HTTP_200_OK,
@@ -112,8 +112,8 @@ class Withdraw(UserInRequest):
             "message": "Duplicate transaction.",
             "data": {
                 "operator_tx_id": self.get_transfer_id,
-                "new_balance": self.player_balance,
-                "old_balance": self.player_balance,
+                "new_balance": self.player_balance(),
+                "old_balance": self.player_balance(),
                 "user_id": self.player.id,
                 "currency": self.player.currency,
                 "provider": self.request_data.get("provider"),

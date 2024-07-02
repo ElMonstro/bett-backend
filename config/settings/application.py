@@ -1,5 +1,7 @@
 """Application Specific Settings."""
 
+from datetime import timedelta
+
 import environ
 
 env = environ.Env()
@@ -24,10 +26,16 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=45),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+}
+
+
 # SPECTACULAR SETTINGS
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Betford API",
-    "DESCRIPTION": "Betford HQ API",
+    "TITLE": "Ninibet API",
+    "DESCRIPTION": "Ninibet HQ API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SWAGGER_UI_DIST": "SIDECAR",
@@ -35,18 +43,18 @@ SPECTACULAR_SETTINGS = {
     "REDOC_DIST": "SIDECAR",
     "SERVE_PERMISSIONS": ["app.interfaces.api.permissions.APIAccessPermission"],
     "SERVERS": [
-        {"url": "https://dev.api.betford.com", "description": "Test server"},
-        {"url": "https://api.betford.com", "description": "Production server"},
+        {"url": "https://dev.api.ninibet.co.ke", "description": "Test server"},
+        {"url": "https://api.ninibet.co.ke", "description": "Production server"},
     ],
 }
 
 
 # CORS
 CORS_ALLOWED_ORIGINS = [
-    "https://betford.com",
-    "https://api.betford.com",
-    "https://dev.betford.com",
-    "https://dev.api.betford.com",
+    "https://ninibet.co.ke",
+    "https://api.ninibet.co.ke",
+    "https://dev.ninibet.co.ke",
+    "https://dev.api.ninibet.co.ke",
 ]
 
 # CONSUMERS CONFIG

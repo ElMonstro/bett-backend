@@ -131,14 +131,14 @@ class Request(serializers.Serializer):
         """
         return repository.WalletRepository.get_player_account(self.player)
 
-    @cached_property
     def player_balance(self):
         """Get the user account instance from the token.
 
         Returns:
             data.Wallet: User account instance.
         """
-        return int(self.player_account.balance * 1000)  # Balance fiat is
+        balance, updated_at = repository.WalletRepository.get_wallet_info(self.player)
+        return int(balance * 1000)  # Balance fiat is
         # represented in units(1$ = 1000 unit)
 
     @property

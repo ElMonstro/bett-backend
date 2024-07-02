@@ -1,7 +1,11 @@
+import logging
+
 from app.application import commands
 from app.application.tasks.sms import send_sms
 from app.application.utils.otps import TimeOTP
 from app.data import choices
+
+LOGGER = logging.getLogger(__name__)
 
 
 def process_player_registration(phone_number, password):
@@ -22,8 +26,22 @@ def process_player_registration(phone_number, password):
     """
     user = register_player(phone_number=phone_number, password=password)
     token = generate_player_token(user=user)
-    send_sms(user.phone_number, token.code)
+    send_sms_async(user.phone_number, token.code)
     return user
+
+
+def send_sms_async(phone_number, code):
+    """Asynchronously sends an SMS message to a specified phone number with a verification code.
+    Args:
+        phone_number (str): The recipient's phone number in international format.
+        code (str): The verification code to be included in the SMS message.
+    """
+    try:
+        send_sms(phone_number, code)
+    except Exception:  # pylint: disable=broad-except
+        LOGGER.exception("SMS service is down")
+        # Here, we're logging the error but not raising an exception
+        # This prevents the SMS error from affecting the main process
 
 
 def register_player(*, phone_number, password):
