@@ -22,6 +22,7 @@ GAME_ACTION_CHOICES = (
     ("rain", "Rain action"),
     ("spin", "Spin action"),
     ("tournament", "Tournament action"),
+    ("rainfreebet", "Rain Freebet"),
 )
 
 PLAYER_NOTIFICATION_CHOICES = (("reality_check", "Reality Check"),)

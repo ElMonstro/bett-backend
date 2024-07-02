@@ -25,6 +25,9 @@ class Spribe(viewsets.GenericViewSet):
     permission_classes = [rest_permissions.AllowAny]
     http_method_names = ["post"]
     serializer_class = spribe_serializers.Auth
+    headers = {
+        "content_type": "application/json;charset=UTF-8",
+    }
 
     @property
     def token_class(self):
@@ -67,7 +70,9 @@ class Spribe(viewsets.GenericViewSet):
             "token": str(token),
             "user_id": str(self.get_request_user.id),
         }
-        return Response(data=data, status=status.HTTP_200_OK)
+        return Response(
+            data=data, status=status.HTTP_200_OK, content_type="application/json;charset=utf-8"
+        )
 
     @extend_schema(
         responses={
@@ -96,7 +101,9 @@ class Spribe(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.process()
         response_data, response_code = serializer.response_data
-        return Response(response_data, status=response_code)
+        return Response(
+            response_data, status=response_code, content_type="application/json;charset=utf-8"
+        )
 
     @extend_schema(
         responses={
@@ -135,7 +142,11 @@ class Spribe(viewsets.GenericViewSet):
 
         msg = f"Withdrawal request processed: {response_data}"
         LOGGER.info(msg)
-        return Response(response_data, status=response_data.get("code"))
+        return Response(
+            response_data,
+            status=response_data.get("code"),
+            content_type="application/json;charset=utf-8",
+        )
 
     @decorators.action(
         detail=False,
@@ -149,7 +160,9 @@ class Spribe(viewsets.GenericViewSet):
         serializer.process()
         response_data = serializer.response_data
         response_code = serializer.response_data.get("code")
-        return Response(response_data, status=response_code)
+        return Response(
+            response_data, status=response_code, content_type="application/json;charset=utf-8"
+        )
 
     @decorators.action(
         detail=False,
@@ -163,7 +176,9 @@ class Spribe(viewsets.GenericViewSet):
         serializer.process()
         response_data = serializer.response_data.get("data")
         response_code = serializer.response_data.get("code")
-        return Response(response_data, status=response_code)
+        return Response(
+            response_data, status=response_code, content_type="application/json;charset=utf-8"
+        )
 
     @decorators.action(
         detail=False,
