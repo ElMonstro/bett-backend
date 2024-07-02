@@ -179,6 +179,8 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         Handle POST requests for bet transactions.
 
         """
+        msg = f"received gal bet request: {request.data}"
+        logger.info(msg)
         serializer = self.get_serializer(data=request.data, context={})
         serializer.is_valid(raise_exception=True)
 
@@ -238,6 +240,8 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer_class=galaxsys_serializers.WinTransactionSerializer,
     )
     def win(self, request):
+        msg = f"received gal win request: {request.data}"
+        logger.info(msg)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -273,7 +277,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                     response=response, items=serializer.validated_data["items"]
                 )
             except Exception as e:
-                print(f"***** exception {e}")
                 logger.exception(e)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
