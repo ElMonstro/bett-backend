@@ -101,7 +101,7 @@ class UserAdmin(BaseUserAdmin):
 
     ordering = ("phone_number",)
 
-    readonly_fields = ("username", "last_login", "password")
+    readonly_fields = ("username", "last_login", "password", "name", "currency", "phone_number")
 
     fieldsets = (
         (
@@ -426,12 +426,10 @@ class RoundAdmin(admin.ModelAdmin):
         "bet_amount",
         "win_amount",
         "game_id",
-        "txid_rounds",
         "provider",
         "round_type",
         "refund_amount",
         "created_at",
-        "updated_at",
     )
 
     # Add filters in the sidebar
@@ -465,7 +463,14 @@ class RoundAdmin(admin.ModelAdmin):
     )
 
     # Set fields as read-only
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = ("provider_round_id", "user", "win_amount",
+                       "txid_rounds",
+                       "provider",
+                       'round_type',
+                       "game_id",
+                       "bet_amount",
+                       "refund_amount",
+                       "created_at", "updated_at")
 
     # Add custom actions for bulk actions
     actions = ["refund_amount", "export_to_csv"]
@@ -555,7 +560,8 @@ class UserWalletAdmin(admin.ModelAdmin):
         (None, {"fields": ("user", "balance", "bonus_balance")}),
         ("Important Dates", {"fields": ("updated_at",)}),
     )
-    readonly_fields = ("updated_at",)
+    readonly_fields = ("updated_at",
+                       "user",)
 
     actions = ["reset_balance", "export_to_csv"]
 
