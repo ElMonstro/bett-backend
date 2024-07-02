@@ -152,7 +152,7 @@ class GetBalanceSerializer(DataValidator, serializers.Serializer):
 
 class WinItemSerializer(DataValidator, serializers.Serializer):
     player_id = serializers.CharField(required=False)
-    game_id = serializers.IntegerField(required=False, allow_null=True )
+    game_id = serializers.IntegerField(required=False, allow_null=True)
     round_id = serializers.CharField(required=False, allow_null=True)
     tx_id = serializers.CharField(required=False)
     operation_type = serializers.IntegerField(required=False)
@@ -161,7 +161,7 @@ class WinItemSerializer(DataValidator, serializers.Serializer):
     currency_id = serializers.CharField(required=False)
     win_amount = serializers.DecimalField(max_digits=20, decimal_places=6, required=False)
     bonus_ticket_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
-    rake = serializers.CharField(required=False,allow_null=True)
+    rake = serializers.CharField(required=False, allow_null=True)
     info = serializers.CharField(required=False)
     win_type = serializers.IntegerField(required=False)
     metadata = serializers.CharField(required=False, allow_blank=True, allow_null=True)
@@ -212,7 +212,7 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
 
 class RefundItemSerializer(DataValidator, serializers.Serializer):
     player_id = serializers.CharField(required=False)
-    original_tx_id = serializers.CharField(required=False)
+    original_tx_id = serializers.CharField(required=False, allow_null=True)
     round_id = serializers.CharField(required=False)
     refund_round = serializers.BooleanField(required=False)
     info = serializers.CharField(required=False)

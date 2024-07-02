@@ -325,10 +325,9 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer_class=galaxsys_serializers.RefundTransactionSerializer,
     )
     def refund(self, request):
-        msg = f"REFUND REQUEST: {request}"
+        msg = f"received refund request: {request.data}"
         logger.info(msg)
         serializer = self.get_serializer(data=request.data)
-
         serializer.is_valid(raise_exception=True)
         response = []
 
