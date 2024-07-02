@@ -69,7 +69,8 @@ class GalaxsysItemsRepository(IRepository):
                 player_id = item.get("player_id")
                 try:
                     cls.validate_uuid(player_id)
-                except Exception:
+                except Exception as e:
+                    print(f"***** refund exception 1: {e} ******")
                     response.clear()
                     response.append(
                         {
@@ -85,9 +86,9 @@ class GalaxsysItemsRepository(IRepository):
                     continue
                 user = UserRepository.get_user_by_id(player_id)
                 round_id = item.get("round_id")
-                gal_transactions = cls.get_round_items(player_id, round_id)
-                if len(gal_transactions) > 0:
-                    for gal_transaction in gal_transactions:
+                round_transactions = cls.get_round_items(player_id, round_id)
+                if len(round_transactions) > 0:
+                    for gal_transaction in round_transactions:
                         if str(user.id) != gal_transaction.player_id:
                             response.append(
                                 {
@@ -125,7 +126,8 @@ class GalaxsysItemsRepository(IRepository):
                                         "errorCode": 1,
                                     }
                                 )
-                            except Exception:
+                            except Exception as e:
+                                print(f"***** refund exception 2: {e} ******")
                                 response.append(
                                     {
                                         "externalTxId": gal_transaction.get("tx_id"),
@@ -149,7 +151,8 @@ class GalaxsysItemsRepository(IRepository):
                                         "errorCode": 1,
                                     }
                                 )
-                            except Exception:
+                            except Exception as e:
+                                print(f"***** refund exception 3: {e} ******")
                                 LOGGER.exception()
                                 response.append(
                                     {
@@ -164,8 +167,10 @@ class GalaxsysItemsRepository(IRepository):
             else:
                 original_tx_id = item.get("original_tx_id")
                 if original_tx_id:
+                    print(f"***** getting for originaltxid: {original_tx_id}")
                     exists = cls.get_item_if_exists(original_tx_id)
                     if exists:
+                        print(f"***** item with originaltxid: {original_tx_id} found")
                         reverted = exists.get("reverted")
                         if reverted:
                             response.append(
@@ -182,6 +187,7 @@ class GalaxsysItemsRepository(IRepository):
                         bet_amount = exists.get("bet_amount")
                         if win_amount:
                             # transaction already has an outcome
+                            print(f"***** is a win already has an outcome")
                             response.append(
                                 {
                                     "externalTxId": exists.get("tx_id"),
@@ -194,6 +200,7 @@ class GalaxsysItemsRepository(IRepository):
                             continue
                         if bet_amount:
                             # is a bet, try to roll it back
+                            print(f"***** is a bet, try to roll it back")
                             try:
                                 cls.rollback_bet(exists, response)
                                 exists.save()
@@ -206,7 +213,8 @@ class GalaxsysItemsRepository(IRepository):
                                         "errorCode": 1,
                                     }
                                 )
-                            except Exception:
+                            except Exception as e:
+                                print(f"***** refund exception 4: {e} ******")
                                 LOGGER.exception()
                                 response.append(
                                     {
@@ -218,6 +226,10 @@ class GalaxsysItemsRepository(IRepository):
                                     }
                                 )
                                 raise
+                    else:
+                        print(f"***** item with originaltxid: {original_tx_id} not found")
+
+                        ...
 
     @classmethod
     @transaction.atomic
@@ -396,7 +408,8 @@ class GalaxsysItemsRepository(IRepository):
                 user_id = item["player_id"]
                 try:
                     cls.validate_uuid(user_id)
-                except ValueError:
+                except ValueError as e:
+                    print(f"***** exception 1: {e} ******")
                     response.append(
                         {
                             "externalTxId": "",
@@ -419,6 +432,19 @@ class GalaxsysItemsRepository(IRepository):
                         }
                     )
                     continue
+                if item.get("bet_tx_id"):
+                    bet_exists = cls.get_item_if_exists(item["bet_tx_id"])
+                    if not bet_exists:
+                        response.append(
+                            {
+                                "externalTxId": item.get("id"),
+                                "balance": 0.0,
+                                "metadata": item.get("metadata"),
+                                "info": item.get("info"),
+                                "errorCode": 7,
+                            }
+                        )
+                        continue
                 exists = cls.get_item_if_exists(item["tx_id"])
                 if exists:
                     response.append(
@@ -435,6 +461,7 @@ class GalaxsysItemsRepository(IRepository):
                     cls.save_win_to_db(item, response, user)
                     continue
                 except Exception as e:
+                    print(f"***** exception 2: {e} ******")
                     LOGGER.exception(e)
                     response.append(
                         {
@@ -447,6 +474,7 @@ class GalaxsysItemsRepository(IRepository):
                     )
                 continue
             except Exception as e:
+                print(f"***** exception 3: {e} ******")
                 LOGGER.exception(e)
                 response.append(
                     {
@@ -746,7 +774,7 @@ class GalaxsysItemsRepository(IRepository):
                 # bet_tx_id=item.get("bet_tx_id"),
                 tx_id=item.get("tx_id"),
                 currency_id=item.get("currency_id"),
-                round_id=item.get("round_id"),
+                round_id=item.get("round_id") or item.get("bet_tx_id"),
                 info=item.get("info"),
                 metadata=item.get("metadata"),
                 win_amount=item.get("win_amount"),
@@ -761,6 +789,7 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
+            print(f"***** exception 4: {e} ******")
             transaction.savepoint_rollback(savepoint)
             raise
         else:

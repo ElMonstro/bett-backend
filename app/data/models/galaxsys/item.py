@@ -15,7 +15,6 @@ class GalaxsysItem(BaseModel):
     game_id = models.IntegerField(null=True)
     round_id = models.CharField(max_length=255)
     tx_id = models.CharField(max_length=255, unique=True, null=False)
-    bet_tx_id = models.CharField(max_length=255, unique=True, default="")
     operation_type = models.IntegerField(default=2)
     currency_id = models.CharField(max_length=255)
     bet_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True)
