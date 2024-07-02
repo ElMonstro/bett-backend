@@ -2,6 +2,7 @@ import uuid
 
 from django.db import transaction
 from django.utils import timezone
+from django.conf import settings
 
 from app.application.repository import RoundsRepository
 from app.application.repository import UserRepository
@@ -41,8 +42,8 @@ class GalaxsysItemsRepository(IRepository):
             user = bet_item.player
             bet_item.reverted = True
             WalletRepository.debit(user=user, amount=bet_item["bet_amount"])
-        except Exception:
-            LOGGER.exception()
+        except Exception as e:
+            LOGGER.exception(e)
             raise
 
     @classmethod
@@ -52,8 +53,8 @@ class GalaxsysItemsRepository(IRepository):
             user = bet_item.player
             bet_item.reverted = True
             WalletRepository.credit(user=user, amount=bet_item["bet_amount"])
-        except Exception:
-            LOGGER.exception()
+        except Exception as e:
+            LOGGER.exception(e)
             raise
 
     @classmethod
@@ -375,8 +376,8 @@ class GalaxsysItemsRepository(IRepository):
                     continue
                 try:
                     cls.save_win_to_db(item, response, user)
-                except Exception:
-                    LOGGER.exception()
+                except Exception as e:
+                    LOGGER.exception(e)
                     response.clear()
                     response.append("NULL")
                     # clear the responses array
@@ -433,8 +434,9 @@ class GalaxsysItemsRepository(IRepository):
                 try:
                     cls.save_win_to_db(item, response, user)
                     continue
-                except Exception:
-                    LOGGER.exception()
+                except Exception as e:
+                    print(f"***** exception in save win to db: {e} ******")
+                    LOGGER.exception(e)
                     response.append(
                         {
                             "externalTxId": "",
@@ -445,8 +447,8 @@ class GalaxsysItemsRepository(IRepository):
                         }
                     )
                 continue
-            except Exception:
-                LOGGER.exception()
+            except Exception as e:
+                LOGGER.exception(e)
                 response.append(
                     {
                         "externalTxId": "",
@@ -456,16 +458,20 @@ class GalaxsysItemsRepository(IRepository):
                         "errorCode": 999,
                     }
                 )
-                # clear the responses array
                 continue
 
     @classmethod
     @transaction.atomic
-    def create_all_or_none_items(cls, response, items: list):
+    def create_all_or_none_items(cls, response, items: list, extras: dict):
         for item in items:
             # loop through the items array and
             # create a new  object,
             # if one fails, they will all fail
+            game_id = cls.validate_game_id(item, response)
+            if not game_id:
+                response.clear()
+                response.append("NULL")
+                raise ValueError("Invalid game id")
             try:
                 token = GameToken(item["token"], verify=False)
                 item.pop("token", None)
@@ -490,6 +496,8 @@ class GalaxsysItemsRepository(IRepository):
                     msg = "Token does not belong to the user with the passed player id"
                     raise ValueError(msg)
                 user = UserRepository.get_user_by_id(user_id)
+                balance, updated_at = WalletRepository.get_wallet_info(user)
+                extras["balance"] = balance
                 if user.currency != item["currency_id"]:
                     response.clear()
                     response.append("NULL")
@@ -509,7 +517,7 @@ class GalaxsysItemsRepository(IRepository):
                     )
                     continue
                 try:
-                    cls.save_bet_to_db(item, response, user)
+                    cls.save_bet_to_db(item, response, user, extras)
                 except Exception:
                     LOGGER.exception()
                     response.clear()
@@ -524,12 +532,36 @@ class GalaxsysItemsRepository(IRepository):
                 raise
 
     @classmethod
-    def create_bet_items(cls, response, items):
+    def validate_game_id(cls, item, response):
+        game_id = item.get("game_id")
+        if game_id:
+            if settings.PROJECT_ENVIRONMENT == "Dev":
+                game_id = choices.gal.STAGING_GAME_IDS.get(str(game_id))
+            else:
+                game_id = choices.gal.PROD_GAME_IDS.get(str(game_id))
+        if not game_id:
+            response.append(
+                {
+                    "externalTxId": "",
+                    "balance": 0,
+                    "metadata": "",
+                    "info": item.get("info"),
+                    "errorCode": 11,
+                }
+            )
+        return game_id
+
+    @classmethod
+    @transaction.atomic
+    def create_bet_items(cls, response, items, extras):
         """
         Create Galaxsys items from the given list of items.
         All or none is False, so we can fail gracefully
         """
         for item in items:
+            game_id = cls.validate_game_id(item, response)
+            if not game_id:
+                continue
             try:
                 token = GameToken(item["token"], verify=False)
                 item.pop("token", None)
@@ -538,7 +570,8 @@ class GalaxsysItemsRepository(IRepository):
                 else:
                     try:
                         token.check_exp()
-                    except Exception:
+                    except Exception as e:
+                        print(f"***** exception 1: {e} ******")
                         response.append(
                             {
                                 "externalTxId": "",
@@ -549,7 +582,8 @@ class GalaxsysItemsRepository(IRepository):
                             }
                         )
                         continue
-            except Exception:
+            except Exception as e:
+                print(f"***** exception 2: {e} ******")
                 response.append(
                     {
                         "externalTxId": "",
@@ -563,7 +597,8 @@ class GalaxsysItemsRepository(IRepository):
             try:
                 user_id = token["user_id"]
                 user = UserRepository.get_user_by_id(user_id)
-            except Exception:
+            except Exception as e:
+                print(f"***** exception 3: {e} ******")
                 user_exists = False
             else:
                 user_exists = True
@@ -603,7 +638,7 @@ class GalaxsysItemsRepository(IRepository):
                 )
                 continue
             try:
-                cls.save_bet_to_db(item, response, user)
+                cls.save_bet_to_db(item, response, user, extras)
                 continue
             except Exception as e:
                 match str(e):
@@ -619,6 +654,7 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
                     case _:
+                        print(f"***** exception 4: {e} ******")
                         response.append(
                             {
                                 "externalTxId": "",
@@ -632,7 +668,7 @@ class GalaxsysItemsRepository(IRepository):
 
     @classmethod
     @transaction.atomic
-    def save_bet_to_db(cls, item, response, user):
+    def save_bet_to_db(cls, item, response, user, extras):
         savepoint = transaction.savepoint()
         try:
             RoundsRepository.create_round(
@@ -651,7 +687,25 @@ class GalaxsysItemsRepository(IRepository):
             item["created_by"] = user.id
             item["updated_by"] = user.id
             item["occurred_at"] = timezone.now()
-            save_round = cls.model.objects.create(**item)
+
+            save_round = cls.model.objects.create(
+                player=user,
+                balance=balance,
+                created_by=user.id,
+                updated_by=user.id,
+                occurred_at=timezone.now(),
+                player_id=user.id,
+                game_id=item["game_id"],
+                tx_id=item["tx_id"],
+                bet_amount=item["bet_amount"],
+                ignore_expiry=item["ignore_expiry"],
+                info=item["info"],
+                is_combine_rounds=item["is_combine_rounds"],
+                operation_type=item["operation_type"],
+                round_id=item["round_id"],
+                currency_id=item["currency_id"],
+                change_balance=item["change_balance"],
+            )
             response.append(
                 {
                     "externalTxId": save_round.id,
@@ -661,7 +715,9 @@ class GalaxsysItemsRepository(IRepository):
                     "errorCode": 1,
                 }
             )
-        except Exception:
+        except Exception as e:
+            print(f"***** exception 5: {e} ******")
+            LOGGER.exception(e)
             transaction.savepoint_rollback(savepoint)
             raise
         else:
@@ -692,7 +748,7 @@ class GalaxsysItemsRepository(IRepository):
                 updated_by=user.id,
                 operation_type=item.get("operation_type"),
                 occurred_at=timezone.now(),
-                bet_tx_id=item.get("bet_tx_id"),
+                # bet_tx_id=item.get("bet_tx_id"),
                 tx_id=item.get("tx_id"),
                 currency_id=item.get("currency_id"),
                 round_id=item.get("round_id"),
@@ -709,7 +765,8 @@ class GalaxsysItemsRepository(IRepository):
                     "errorCode": 1,
                 }
             )
-        except Exception:
+        except Exception as e:
+            print(f"***** exception saving win : {e} ******")
             transaction.savepoint_rollback(savepoint)
             raise
         else:
