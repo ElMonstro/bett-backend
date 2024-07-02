@@ -102,7 +102,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             "signature": signature,
         }
         sent_response = GalaxyViewSet.standard_response(response, status.HTTP_200_OK)
-        print(f"Sent response: {sent_response.data}")
         return sent_response
 
     @action(
@@ -186,7 +185,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 )
 
             except Exception as e:
-                print(f"***** {e} ******")
                 logging.exception(e)
             if response and response[0] == "NULL":
                 response = "NULL"
