@@ -49,11 +49,28 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         """
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
-        return Response(
+        return (Response(
             {
                 "timestamp": timestamp,
                 "signature": signature,
                 "errorCode": 999
+            },
+            status=status.HTTP_200_OK,
+        ))
+
+    @classmethod
+    def customizable_error_response(cls, error_code, detail):
+        """
+        Helper method to return a standard invalid token response
+        """
+        timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
+        signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
+        return Response(
+            {
+                "timestamp": timestamp,
+                "signature": signature,
+                "errorCode": error_code,
+                "detail": detail
             },
             status=status.HTTP_200_OK,
         )
@@ -129,11 +146,11 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
         if str(user_id) != request.data["player_id"]:
-            return CustomGalaxsysException(
+            return GalaxyViewSet.customizable_error_response(
                 error_code=4, detail="Wrong Player Id"
             )
         if not serializer.currency_validator(request.data["currency_id"], user.currency):
-            CustomGalaxsysException(
+            GalaxyViewSet.customizable_error_response(
                 error_code=16, detail="Wrong Currency Id"
             )
 

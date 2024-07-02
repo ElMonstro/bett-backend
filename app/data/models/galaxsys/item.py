@@ -25,6 +25,6 @@ class GalaxsysItem(BaseModel):
     bonus_ticket_id = models.CharField(max_length=255, blank=True)
     info = models.CharField(max_length=255)
     metadata = models.CharField(max_length=255, blank=True)
-    is_combine_rounds = models.BooleanField(default=False)
+    is_combine_rounds = models.BooleanField(default=False, null=True)
     balance = models.DecimalField(max_digits=14, decimal_places=2, blank=True, null=True)
     reverted = models.BooleanField(default=False, null=True)
