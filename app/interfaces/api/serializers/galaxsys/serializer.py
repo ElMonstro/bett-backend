@@ -1,9 +1,30 @@
 from django.conf import settings
+from django.utils import timezone
+
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 
 from app.application.utils.tokens import GameToken
 from app.data.choices.gal.operation_types import BET_OPERATION_TYPES
 from app.interfaces.api.serializers.galaxsys.signatures import Signature
+
+
+class CustomGalaxsysException(APIException):
+    status_code = 200
+    default_error_code = 999
+
+    def __init__(self, detail=None, error_code=None):
+        timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
+        signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
+        self.detail = {
+            "timestamp": timestamp,
+            "signature": signature,
+            "errorCode": self.default_error_code
+        }
+        if detail:
+            self.detail["error_message"] = detail
+        if error_code:
+            self.detail["errorCode"] = error_code
 
 
 class DataValidator(serializers.Serializer):
@@ -15,18 +36,15 @@ class DataValidator(serializers.Serializer):
     def missing_params_validator(self, attrs):
         for attr in self.required_attrs:
             if attr not in attrs:
-                raise serializers.ValidationError(
-                    detail={
-                        "error_code": 17,
-                        "error_message": f"Request Parameter Missing: {attr}",
-                    }
+                raise CustomGalaxsysException(
+                    detail=f"Missing required parameter: {attr}", error_code=17
                 )
         return True
 
     def currency_validator(self, currency_id, user_currency_id):
         if currency_id != user_currency_id:
-            raise serializers.ValidationError(
-                {"error_code": 16, "error_message": "Wrong Currency Id"}
+            raise CustomGalaxsysException(
+                detail="Wrong Currency Id", error_code=16
             )
         return True
 
@@ -36,15 +54,16 @@ class DataValidator(serializers.Serializer):
         """
         generated_signature = Signature.generate_signature(operator_id, timestamp)
         if generated_signature != signature:
-            raise serializers.ValidationError(
-                {"error_code": 12, "error_message": "Wrong API Credentials"}
+            raise CustomGalaxsysException(
+                detail="Wrong API Credentials", error_code=12
+
             )
         return True
 
     def validate_serializer_operator_id(self, operator_id):
         if operator_id != settings.GALAXSYS_OPERATOR_ID:
-            raise serializers.ValidationError(
-                detail={"error_code": 15, "error_message": "Wrong Operator id"}
+            raise CustomGalaxsysException(
+                detail="Wrong Operator id", error_code=15
             )
         return True
 
@@ -52,15 +71,15 @@ class DataValidator(serializers.Serializer):
         try:
             token = GameToken(token, verify=False)
         except Exception:
-            raise serializers.ValidationError(
-                {"error_code": 2, "error_message": "Session Not Found"}
+            raise CustomGalaxsysException(
+                detail=f"Session not found", error_code=2
             ) from None
         try:
             token.check_exp()
         except Exception as e:
-            raise serializers.ValidationError(
-                {"error_code": 3, "error_message": "Session Expired"}
-            ) from e
+            raise CustomGalaxsysException(
+                detail=f"Session expired", error_code=3
+            ) from None
 
         return True
 
@@ -139,13 +158,13 @@ class BetItemSerializer(DataValidator, serializers.Serializer):
     tx_id = serializers.CharField(required=False)
     operation_type = serializers.IntegerField(required=False)
     currency_id = serializers.CharField(required=False)
-    bet_amount = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    bet_amount = serializers.DecimalField(max_digits=20, decimal_places=6, required=False)
     change_balance = serializers.BooleanField(required=False)
     ignore_expiry = serializers.BooleanField(required=False, default=False)
-    bonus_ticket_id = serializers.CharField(required=False, allow_blank=True)
+    bonus_ticket_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     info = serializers.CharField(required=False, allow_blank=True)
-    metadata = serializers.CharField(required=False, allow_blank=True)
-    is_combine_rounds = serializers.BooleanField(required=False, default=False)
+    metadata = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    is_combine_rounds = serializers.BooleanField(required=False, default=False, allow_null=True)
 
     required_attrs = [
         "currency_id",
@@ -163,15 +182,15 @@ class BetItemSerializer(DataValidator, serializers.Serializer):
 
     def validate_serializer_operation_type(self, operation_type):
         if BET_OPERATION_TYPES.get(operation_type) is None:
-            raise serializers.ValidationError(
-                {"error_code": 19, "error_message": "Incorrect Operation Type"}
+            raise CustomGalaxsysException(
+                detail="Incorrect Operation Type", error_code=19
             )
 
     def validate_player_from_token(self, token, player_id):
         if self.context["token_users"].get(token):
             if str(self.context["token_users"][token].id) != player_id:
-                raise serializers.ValidationError(
-                    {"error_code": 4, "error_message": "Wrong Player Id"}
+                raise CustomGalaxsysException(
+                    detail="Wrong Player Id", error_code=4
                 )
 
     def validate(self, attrs):
@@ -216,12 +235,12 @@ class WinItemSerializer(DataValidator, serializers.Serializer):
     bet_tx_id = serializers.CharField(required=False)
     bet_operation_type = serializers.IntegerField(required=False)
     currency_id = serializers.CharField(required=False)
-    win_amount = serializers.IntegerField(required=False)
-    bonus_ticket_id = serializers.CharField(required=False, allow_blank=True)
+    win_amount = serializers.DecimalField(max_digits=20, decimal_places=6, required=False)
+    bonus_ticket_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     rake = serializers.CharField(required=False)
     info = serializers.CharField(required=False)
     win_type = serializers.IntegerField(required=False)
-    metadata = serializers.CharField(allow_blank=True)
+    metadata = serializers.CharField(allow_blank=True, allow_null=True)
     round_finished = serializers.BooleanField(required=False)
     package_id = serializers.IntegerField(required=False)
 
@@ -238,8 +257,8 @@ class WinItemSerializer(DataValidator, serializers.Serializer):
 
     def validate_serializer_operation_type(self, operation_type):
         if BET_OPERATION_TYPES.get(operation_type) is None:
-            raise serializers.ValidationError(
-                {"error_code": 19, "error_message": "Incorrect Operation Type"}
+            raise CustomGalaxsysException(
+                detail="Incorrect Operation Type", error_code=19
             )
 
 

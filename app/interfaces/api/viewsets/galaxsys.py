@@ -10,6 +10,7 @@ Actions:
 """
 
 import logging
+from decimal import Decimal
 
 from django.utils import timezone
 from rest_framework import permissions as rest_permissions
@@ -23,12 +24,14 @@ from app.application.repository import WalletRepository
 from app.application.repository.galaxsys.galaxsys_items_repository import GalaxsysItemsRepository
 from app.application.utils.tokens import GameToken
 from app.interfaces.api.serializers import galaxsys as galaxsys_serializers
+from app.interfaces.api.serializers.galaxsys.serializer import CustomGalaxsysException
 from app.interfaces.api.serializers.galaxsys.signatures import Signature
 
 logger = logging.getLogger(__name__)
 
 
 class GalaxyViewSet(viewsets.GenericViewSet):
+
     @classmethod
     def validate_signature(cls, operator_id, timestamp, signature):
         """
@@ -40,16 +43,19 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         return True
 
     @classmethod
-    def error_response(cls, error_code, message, status_code):
+    def error_response(cls):
         """
         Helper method to return a standard invalid token response
         """
+        timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
+        signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
         return Response(
             {
-                "errorCode": error_code,
-                "message": message,
+                "timestamp": timestamp,
+                "signature": signature,
+                "errorCode": 999
             },
-            status=status_code,
+            status=status.HTTP_200_OK,
         )
 
     @classmethod
@@ -85,26 +91,29 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             "message": "Success",
             "playerId": user_id,
             "userName": user.username,
-            "currencyId": user.currency,
-            "balance": balance,
+            "balance": balance.quantize(Decimal("0.0001")),
             "birtDate": "1991-03-09 00:00:00.000",
             "email": "email@email.com",
             "gender": 1,
+            "currencyId": "KES",
             "isReal": False,
-            "firstName": "Jane",
-            "lastName": "Doe",
+            "firstName": "Joe",
+            "lastName": "Gibbs",
             "signature": signature,
         }
-        return GalaxyViewSet.standard_response(response, status.HTTP_200_OK)
+        sent_response = GalaxyViewSet.standard_response(response, status.HTTP_200_OK)
+        return sent_response
 
     @action(
         methods=["POST"],
         detail=False,
         permission_classes=[rest_permissions.AllowAny],
         serializer_class=galaxsys_serializers.GetBalanceSerializer,
+
         url_path="getbalance",
     )
     def get_balance(self, request):
+
         """
         Handle POST requests to get player balance.
         Args:
@@ -120,13 +129,14 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
         if str(user_id) != request.data["player_id"]:
-            return GalaxyViewSet.error_response(
-                error_code=4, message="Wrong Player Id", status_code=status.HTTP_400_BAD_REQUEST
+            return CustomGalaxsysException(
+                error_code=4, detail="Wrong Player Id"
             )
         if not serializer.currency_validator(request.data["currency_id"], user.currency):
-            return GalaxyViewSet.error_response(
-                error_code=16, message="Wrong Currency Id", status_code=status.HTTP_400_BAD_REQUEST
+            CustomGalaxsysException(
+                error_code=16, detail="Wrong Currency Id"
             )
+
         balance, updated_at = WalletRepository.get_wallet_info(user)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -135,7 +145,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 "timestamp": timestamp,
                 "signature": signature,
                 "errorCode": 1,
-                "balance": balance,
+                "balance": float(f"{balance.quantize(Decimal("0.0001")):.4f}"),
                 "currencyId": user.currency,
             },
             status_code=status.HTTP_200_OK,
@@ -157,6 +167,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
 
         all_or_none = serializer.validated_data.get("all_or_none")
         response = []
+        extras = {}
         if all_or_none:
             """
              all or none is true:
@@ -170,10 +181,13 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             """
             try:
                 GalaxsysItemsRepository.create_all_or_none_items(
-                    response=response, items=serializer.validated_data["items"]
+                    response=response, items=serializer.validated_data["items"], extras=extras
                 )
-            except Exception:
-                logging.exception()
+
+            except Exception as e:
+                logging.exception(e)
+            if response and response[0] == "NULL":
+                response = "NULL"
 
         else:
             """
@@ -183,10 +197,10 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             """
             try:
                 GalaxsysItemsRepository.create_bet_items(
-                    response=response, items=serializer.validated_data["items"]
+                    response=response, items=serializer.validated_data["items"], extras=extras
                 )
-            except Exception:
-                logger.exception()
+            except Exception as e:
+                logger.exception(e)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -227,8 +241,10 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 GalaxsysItemsRepository.create_all_or_none_win_items(
                     response=response, items=serializer.validated_data["items"]
                 )
-            except Exception:
-                logger.exception()
+            except Exception as e:
+                logger.exception(e)
+            if response and response[0] == "NULL":
+                response = "NULL"
         else:
             """
             all or none is false:
@@ -239,8 +255,8 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 GalaxsysItemsRepository.create_win_items(
                     response=response, items=serializer.validated_data["items"]
                 )
-            except Exception:
-                logger.exception()
+            except Exception as e:
+                logger.exception(e)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -303,13 +319,13 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 GalaxsysItemsRepository.refund_all_or_none_items(
                     response, serializer.validated_data["items"]
                 )
-            except Exception:
-                logger.exception()
+            except Exception as e:
+                logger.exception(e)
         else:
             try:
                 GalaxsysItemsRepository.refund_items(response, serializer.validated_data["items"])
-            except Exception:
-                logger.exception()
+            except Exception as e:
+                logger.exception(e)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
 
