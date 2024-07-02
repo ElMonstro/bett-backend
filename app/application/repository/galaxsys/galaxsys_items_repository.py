@@ -435,7 +435,6 @@ class GalaxsysItemsRepository(IRepository):
                     cls.save_win_to_db(item, response, user)
                     continue
                 except Exception as e:
-                    print(f"***** exception in save win to db: {e} ******")
                     LOGGER.exception(e)
                     response.append(
                         {
@@ -571,7 +570,6 @@ class GalaxsysItemsRepository(IRepository):
                     try:
                         token.check_exp()
                     except Exception as e:
-                        print(f"***** exception 1: {e} ******")
                         response.append(
                             {
                                 "externalTxId": "",
@@ -583,7 +581,6 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
             except Exception as e:
-                print(f"***** exception 2: {e} ******")
                 response.append(
                     {
                         "externalTxId": "",
@@ -598,7 +595,6 @@ class GalaxsysItemsRepository(IRepository):
                 user_id = token["user_id"]
                 user = UserRepository.get_user_by_id(user_id)
             except Exception as e:
-                print(f"***** exception 3: {e} ******")
                 user_exists = False
             else:
                 user_exists = True
@@ -654,7 +650,6 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
                     case _:
-                        print(f"***** exception 4: {e} ******")
                         response.append(
                             {
                                 "externalTxId": "",
@@ -700,7 +695,7 @@ class GalaxsysItemsRepository(IRepository):
                 bet_amount=item["bet_amount"],
                 ignore_expiry=item["ignore_expiry"],
                 info=item["info"],
-                is_combine_rounds=item["is_combine_rounds"],
+                is_combine_rounds=item.get("is_combine_rounds"),
                 operation_type=item["operation_type"],
                 round_id=item["round_id"],
                 currency_id=item["currency_id"],
@@ -766,7 +761,6 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
-            print(f"***** exception saving win : {e} ******")
             transaction.savepoint_rollback(savepoint)
             raise
         else:
