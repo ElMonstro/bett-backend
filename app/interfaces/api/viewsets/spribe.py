@@ -161,7 +161,9 @@ class Spribe(viewsets.GenericViewSet):
         response_data = serializer.response_data
         response_code = serializer.response_data.get("code")
         return Response(
-            response_data, status=response_code, content_type="application/json;charset=utf-8"
+            response_data,
+            status=response_code,
+            content_type="application/json;charset=utf-8"
         )
 
     @decorators.action(
@@ -177,7 +179,9 @@ class Spribe(viewsets.GenericViewSet):
         response_data = serializer.response_data.get("data")
         response_code = serializer.response_data.get("code")
         return Response(
-            response_data, status=response_code, content_type="application/json;charset=utf-8"
+            response_data,
+            status=response_code,
+            content_type="application/json;charset=utf-8"
         )
 
     @decorators.action(
