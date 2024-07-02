@@ -176,7 +176,7 @@ class Spribe(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.process()
-        response_data = serializer.response_data.get("data")
+        response_data = serializer.response_data
         response_code = serializer.response_data.get("code")
         return Response(
             response_data,
