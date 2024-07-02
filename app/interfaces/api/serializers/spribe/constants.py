@@ -23,6 +23,7 @@ GAME_ACTION_CHOICES = (
     ("spin", "Spin action"),
     ("tournament", "Tournament action"),
     ("rainfreebet", "Rain Freebet"),
+    ("freebet", "Freebet"),
     ("promofreebet", "Promo Freebet"),
 )
 
