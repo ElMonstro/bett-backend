@@ -1,203 +1,79 @@
-import logging
-import os
-from decimal import Decimal
-
-from django.db import transaction
-from django.utils import timezone
-from rest_framework import status
-
-from app.application.repository import WalletRepository
-from app.application.repository.rounds import RoundsRepository
-from app.data.choices.rounds import RoundTypes
-from app.data.models.stp import STPToken
-
-from .signatures import ToKenSignature
-
-logger = logging.getLogger(__name__)
+from rest_framework import serializers
+from app.data.choices.gal import BET_OPERATION_TYPES
+from app.interfaces.api.serializers.galaxsys.serializer import DataValidator, CustomGalaxsysException
 
 
-class BetHandler:
-    def __init__(self, request_data, serializer_class, user):
-        self.request_data = request_data
-        self.serializer_class = serializer_class
-        self.user = user
-        self.processed_transactions = {}
-        self.account = None
-        self.operator_id = "GalaxyBet"
-        self.secret_key = os.environ.get("SECRET_KEY", "GalaxyBet0001")
-        self.balance = None
+class BetItemSerializer(DataValidator, serializers.Serializer):
+    player_id = serializers.CharField(required=False)
+    token = serializers.CharField(required=False)
+    game_id = serializers.IntegerField(required=False)
+    round_id = serializers.CharField(required=False, allow_null=True)
+    tx_id = serializers.CharField(required=False)
+    operation_type = serializers.IntegerField(required=False)
+    currency_id = serializers.CharField(required=False)
+    bet_amount = serializers.DecimalField(max_digits=20, decimal_places=6, required=False)
+    change_balance = serializers.BooleanField(required=False)
+    ignore_expiry = serializers.BooleanField(required=False, default=False)
+    bonus_ticket_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    info = serializers.CharField(required=False, allow_blank=True)
+    metadata = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    is_combine_rounds = serializers.BooleanField(required=False, default=False, allow_null=True)
 
-    def validate_token(self, token):
-        try:
-            db_token = STPToken.objects.select_related("user").get(token=token)
-        except STPToken.DoesNotExist:
-            logger.warning("Session not found for token %s", token)
-            return None, {"errorCode": 2, "message": "Session Not Found"}
+    required_attrs = [
+        "currency_id",
+        "token",
+        "player_id",
+        "game_id",
+        "round_id",
+        "tx_id",
+        "operation_type",
+        "bet_amount",
+        "change_balance",
+        "ignore_expiry",
+        "info",
+    ]
 
-        if db_token.expiry < timezone.now():
-            logger.warning("Session expired for token %s", token)
-            return None, {"errorCode": 3, "message": "Session Expired"}
+    def validate_serializer_operation_type(self, operation_type):
+        if BET_OPERATION_TYPES.get(operation_type) is None:
+            raise CustomGalaxsysException(
+                detail="Incorrect Operation Type", error_code=19
+            )
 
-        return db_token.user, None
+    def validate_player_from_token(self, token, player_id):
+        if self.context["token_users"].get(token):
+            if str(self.context["token_users"][token].id) != player_id:
+                raise CustomGalaxsysException(
+                    detail="Wrong Player Id", error_code=4
+                )
 
-    def create_response(self, all_or_none, provider_id):
-        response_timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")[:-2]
-        message = f"{response_timestamp}{self.operator_id}"
-        token_signature = ToKenSignature()
-        response_signature = token_signature.generate_signature(message, self.secret_key)
+    def validate(self, attrs):
+        self.missing_params_validator(attrs)
+        return attrs
 
-        return {
-            "operatorId": self.operator_id,
-            "timestamp": response_timestamp,
-            "signature": response_signature,
-            "allOrNone": all_or_none,
-            "providerId": provider_id,
-            "errorCode": 1,
-            "Items": [],
-        }
+    def to_internal_value(self, attrs):
+        return super().to_internal_value(attrs)
 
-    def save_round(self, transaction):
-        round_data = {
-            "user": self.user,
-            "provider_round_id": transaction.get("roundId"),
-            "bet_amount": transaction.get("betAmount"),
-            "txid_rounds": transaction.get("txId"),
-            "game_id": transaction.get("gameId"),
-            "provider": self.operator_id,
-            "round_type": RoundTypes.BET,
-        }
-        RoundsRepository.create_round(**round_data)
 
-    @transaction.atomic
-    def process(self):  # noqa: PLR0911
-        transactions = self.request_data.get("transactions", [])
-        if not transactions:
-            return {
-                "errorCode": 5,
-                "message": "No transactions to process",
-            }, status.HTTP_400_BAD_REQUEST
+class BetTransactionSerializer(DataValidator, serializers.Serializer):
+    all_or_none = serializers.BooleanField(required=False, default=False)
+    provider_id = serializers.IntegerField(required=False)
+    items = BetItemSerializer(many=True, required=False)
 
-        first_transaction = transactions[0]
-        token = first_transaction.get("token")
+    required_attrs = [
+        "operator_id",
+        "timestamp",
+        "signature",
+        "items",
+        "all_or_none",
+        "provider_id",
+    ]
 
-        user, error_response = self.validate_token(token)
-        if error_response:
-            return error_response, status.HTTP_400_BAD_REQUEST
-
-        self.user = user
-        self.account = WalletRepository.get_wallet_info(self.user)
-        self.balance = self.account[0]
-
-        all_or_none = self.request_data.get("allOrNone", False)
-        provider_id = self.request_data.get("providerId", "")
-        response = self.create_response(all_or_none, provider_id)
-
-        total_bet, processed_tx_ids, failed_transactions = self.process_transactions(
-            transactions, all_or_none, response
+    def validate(self, attrs):
+        self.missing_params_validator(attrs)
+        self.validate_serializer_operator_id(attrs["operator_id"])
+        self.signature_validator(
+            operator_id=attrs["operator_id"],
+            signature=attrs["signature"],
+            timestamp=attrs["timestamp"],
         )
-
-        if len(failed_transactions) == len(transactions):
-            return {
-                "errorCode": 8,
-                "message": "All rounds already exist in the database",
-            }, status.HTTP_400_BAD_REQUEST
-
-        if failed_transactions and all_or_none:
-            self.rollback_transactions(processed_tx_ids)
-            return {
-                "errorCode": 14,
-                "message": "Some rounds already exist and allOrNone is true",
-            }, status.HTTP_400_BAD_REQUEST
-
-        if total_bet > 0:
-            if self.balance > 0 and self.balance >= total_bet:
-                try:
-                    WalletRepository.debit(self.user, total_bet)
-                    self.extend_player_session(self.user, 30)
-                except ValueError:
-                    logger.exception("Error processing bet")
-                    return {
-                        "errorCode": 11,
-                        "message": "Internal server error",
-                    }, status.HTTP_500_INTERNAL_SERVER_ERROR
-            else:
-                return {
-                    "errorCode": 12,
-                    "message": "Insufficient balance",
-                }, status.HTTP_400_BAD_REQUEST
-        else:
-            return {
-                "errorCode": 9,
-                "message": "Win request timed out",
-            }, status.HTTP_400_BAD_REQUEST
-
-        response["balance"] = self.balance - total_bet
-        return response, status.HTTP_200_OK
-
-    def process_transactions(self, transactions, all_or_none, response):
-        total_bet = Decimal("0")
-        processed_tx_ids = []
-        failed_transactions = []
-
-        for idx, transaction in enumerate(transactions, start=1):  # noqa: F402
-            tx_id = transaction.get("roundId")
-            bet_amount = transaction.get("betAmount")
-
-            if tx_id in processed_tx_ids:
-                self.handle_duplicate_transaction(response, transaction, all_or_none)
-                return total_bet, processed_tx_ids, failed_transactions
-
-            if RoundsRepository.round_exists(tx_id):
-                logger.warning("Transaction %s Already Exists", str(tx_id))
-                failed_transactions.append(transaction)
-                if all_or_none:
-                    break
-                continue
-
-            if bet_amount is not None:
-                logger.debug("Bet amount before processing: %s", bet_amount)
-                processed_tx_ids.append(tx_id)
-                processed_transaction = self.process_transaction(transaction, idx)
-                response["Items"].append(processed_transaction)
-                total_bet += Decimal(str(bet_amount))
-                self.save_round(transaction)
-            else:
-                failed_transactions.append(transaction)
-                if all_or_none:
-                    break
-
-        return total_bet, processed_tx_ids, failed_transactions
-
-    def handle_duplicate_transaction(self, response, transaction, all_or_none):
-        response["errorCode"] = 8
-        response["balance"] = self.account
-        response["info"] = transaction.get("info", "")
-        response["externalTxId"] = transaction.get("txId")
-        if all_or_none:
-            response["Items"] = []
-
-    def process_transaction(self, transaction, idx):
-        return {
-            f"item{idx}": {
-                "txId": transaction["txId"],
-                "betAmount": transaction["betAmount"],
-                "status": "processed",
-            }
-        }
-
-    def extend_player_session(self, user, minutes):
-        try:
-            token = STPToken.objects.get(user=user)
-            token.expiry = timezone.now() + timezone.timedelta(minutes=minutes)
-            token.save()
-            logger.info("Extended session for user %s by %s minutes", user.id, minutes)
-        except STPToken.DoesNotExist:
-            logger.exception("Failed to extend session: Token not found for user %s", user.id)
-
-    def rollback_transactions(self, processed_tx_ids):
-        for tx_id in processed_tx_ids:
-            try:
-                # Implement actual rollback logic here
-                logger.info("Rolled back transaction %s", tx_id)
-            except Exception as e:
-                logger.exception("Failed to rollback transaction %s: %s", tx_id, e)  # noqa: TRY401
+        return attrs

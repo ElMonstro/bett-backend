@@ -24,6 +24,7 @@ from app.application.repository import WalletRepository
 from app.application.repository.galaxsys.galaxsys_items_repository import GalaxsysItemsRepository
 from app.application.utils.tokens import GameToken
 from app.interfaces.api.serializers import galaxsys as galaxsys_serializers
+from app.interfaces.api.serializers.galaxsys.bet import BetTransactionSerializer
 from app.interfaces.api.serializers.galaxsys.serializer import CustomGalaxsysException
 from app.interfaces.api.serializers.galaxsys.signatures import Signature
 
@@ -171,7 +172,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         detail=False,
         methods=["post"],
         permission_classes=[rest_permissions.AllowAny],
-        serializer_class=galaxsys_serializers.BetTransactionSerializer,
+        serializer_class=BetTransactionSerializer,
     )
     def bet(self, request):
         """
@@ -272,6 +273,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                     response=response, items=serializer.validated_data["items"]
                 )
             except Exception as e:
+                print(f"***** exception {e}")
                 logger.exception(e)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
@@ -341,6 +343,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             try:
                 GalaxsysItemsRepository.refund_items(response, serializer.validated_data["items"])
             except Exception as e:
+                print(f"***** exception refunding {e}")
                 logger.exception(e)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
