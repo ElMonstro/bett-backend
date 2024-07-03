@@ -247,8 +247,6 @@ class GalaxsysItemsRepository(IRepository):
                             }
                         )
 
-                        ...
-
     @classmethod
     @transaction.atomic
     def refund_all_or_none_items(cls, response, items):

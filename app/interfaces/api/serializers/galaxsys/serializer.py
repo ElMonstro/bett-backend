@@ -219,7 +219,7 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
 class RefundItemSerializer(DataValidator, serializers.Serializer):
     player_id = serializers.CharField(required=False)
     original_tx_id = serializers.CharField(required=False, allow_null=True)
-    round_id = serializers.CharField(required=False)
+    round_id = serializers.CharField(required=False, allow_null=True)
     refund_round = serializers.BooleanField(required=False)
     info = serializers.CharField(required=False)
     tx_id = serializers.CharField(required=False)
