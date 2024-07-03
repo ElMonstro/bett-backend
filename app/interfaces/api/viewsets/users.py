@@ -1,5 +1,7 @@
 from http import HTTPMethod
+from django.contrib.auth import get_user_model
 
+from rest_framework.request import Request
 from drf_spectacular.utils import extend_schema
 from rest_framework import decorators
 from rest_framework import permissions
@@ -7,9 +9,39 @@ from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.response import Response
 
+from rest_framework_simplejwt.views import TokenObtainPairView
+
 from app.application import repository
+from app.application.repository import UserRepository
 from app.interfaces.api.serializers import users as user_serializers
 from app.interfaces.api.serializers.users import examples as user_examples
+
+
+class LoginView(TokenObtainPairView):
+    """Login view."""
+
+    def post(self, request: Request, *args, **kwargs):
+        User = get_user_model()
+        try:
+            serializer = self.get_serializer(data=request.data)
+            phone_number = serializer.initial_data.get("phone_number")
+            try:
+                user = UserRepository.get_user_by_phone_number(phone_number)
+            except User.DoesNotExist:
+                return Response({"error": "No active account found"
+                                          " with the given credentials"},
+                                status=status.HTTP_400_BAD_REQUEST)
+            if user.check_password(serializer.initial_data.get("password")):
+                if not user.is_active:
+                    return Response({"error": "Account is not active"},
+                                    status=status.HTTP_403_FORBIDDEN)
+            else:
+                raise Exception("Incorrect Phone Number or Password")
+        except Exception as e:
+            return Response({"error": "Incorrect Phone Number or Password"},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        return super().post(request, *args, **kwargs)
 
 
 class User(viewsets.ReadOnlyModelViewSet):
