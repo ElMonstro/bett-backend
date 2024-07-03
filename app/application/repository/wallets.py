@@ -26,7 +26,7 @@ class WalletRepository(IRepository):
     @classmethod
     @transaction.atomic
     def credit(cls, user, amount):
-        if not amount or amount < 0:
+        if amount is None or amount < 0:
             msg = "Credit amount cannot be less than 0"
             raise ValueError(msg)
         try:
@@ -47,7 +47,7 @@ class WalletRepository(IRepository):
     @classmethod
     @transaction.atomic
     def debit(cls, user, amount):
-        if not amount or amount < 0:
+        if amount is None or amount < 0:
             msg = "Debit amount cannot be less than 0"
             raise ValueError(msg)
         try:

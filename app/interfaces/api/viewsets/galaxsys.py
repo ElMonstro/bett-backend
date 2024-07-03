@@ -142,7 +142,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         token = serializer.validated_data["token"]
-        token = GameToken(token)
+        token = GameToken(token, verify=False)
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
         if str(user_id) != request.data["player_id"]:
