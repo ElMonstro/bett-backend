@@ -25,7 +25,7 @@ class TestWallets(AbstractAPITestCase):
         debit_amount = -100
         with self.assertRaises(ValueError) as context:
             WalletRepository.debit(user, debit_amount)
-        assert str(context.exception) == "Debit amount must be greater than 0"
+        assert str(context.exception) == "Debit amount cannot be less than 0"
 
     def test_cannot_credit_negative_amount(self):
         user = UserRepository.create_player(phone_number="+254712345678", password="incorrect")
@@ -33,7 +33,7 @@ class TestWallets(AbstractAPITestCase):
         credit_amount = -100
         with self.assertRaises(ValueError) as context:
             WalletRepository.credit(user, credit_amount)
-        assert str(context.exception) == "Credit amount must be greater than 0"
+        assert str(context.exception) == "Credit amount cannot be less than 0"
 
     def test_cannot_debit_amount_larger_than_balance(self):
         user = UserRepository.create_player(phone_number="+254712345678", password="incorrect")

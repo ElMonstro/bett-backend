@@ -26,8 +26,8 @@ class WalletRepository(IRepository):
     @classmethod
     @transaction.atomic
     def credit(cls, user, amount):
-        if not amount or amount <= 0:
-            msg = "Credit amount must be greater than 0"
+        if not amount or amount < 0:
+            msg = "Credit amount cannot be less than 0"
             raise ValueError(msg)
         try:
             wallet = cls.model.objects.select_for_update().get(user=user)
@@ -47,8 +47,8 @@ class WalletRepository(IRepository):
     @classmethod
     @transaction.atomic
     def debit(cls, user, amount):
-        if not amount or amount <= 0:
-            msg = "Debit amount must be greater than 0"
+        if not amount or amount < 0:
+            msg = "Debit amount cannot be less than 0"
             raise ValueError(msg)
         try:
             wallet = cls.model.objects.select_for_update().get(user=user)
