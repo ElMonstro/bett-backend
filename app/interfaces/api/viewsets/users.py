@@ -22,7 +22,6 @@ class LoginView(TokenObtainPairView):
 
     def post(self, request: Request, *args, **kwargs):
         User = get_user_model()
-
         try:
             serializer = self.get_serializer(data=request.data)
             phone_number = serializer.initial_data.get("phone_number")
@@ -33,6 +32,8 @@ class LoginView(TokenObtainPairView):
                                           " with the given credentials"},
                                 status=status.HTTP_400_BAD_REQUEST)
             serializer.is_valid(raise_exception=True)
+            if not user.check_password(serializer.initial_data.get("password")):
+                raise Exception("Incorrect Phone Number or Password")
         except Exception as e:
             return Response({"error": "Incorrect Phone Number or Password"},
                             status=status.HTTP_400_BAD_REQUEST)
