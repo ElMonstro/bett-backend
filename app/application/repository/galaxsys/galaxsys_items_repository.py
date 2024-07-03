@@ -220,9 +220,9 @@ class GalaxsysItemsRepository(IRepository):
                     else:
                         response.append(
                             {
-                                "externalTxId": item.tx_id,
+                                "externalTxId": item.get("tx_id"),
                                 "balance": 0.0,
-                                "metadata": item.metadata,
+                                "metadata": item.get("metadata"),
                                 "info": item.info,
                                 "errorCode": 7,
                             }
