@@ -11,6 +11,7 @@ from app.application.repository.base import IRepository
 from app.application.utils.loggers import AppLogger
 from app.application.utils.tokens import GameToken
 from app.data import choices
+from app.data.models.galaxsys import GalaxsysRound
 from app.data.models.galaxsys.item import GalaxsysItem
 
 LOGGER = AppLogger(__name__)
@@ -57,13 +58,22 @@ class GalaxsysItemsRepository(IRepository):
             raise
 
     @classmethod
+    def get_round_by_id(cls, round_id):
+        return GalaxsysRound.objects.filter(round_id=round_id).first()
+
+    @classmethod
     def get_with_bet_tx_id(cls, bet_tx_id):
         return cls.model.objects.filter(original_tx_id=bet_tx_id).first()
+
+    @classmethod
+    def check_if_round_has_refund(cls, round_id):
+        return cls.model.objects.filter(round_id=round_id, reverted=True).exists()
 
     @classmethod
     def refund_items(cls, response, items):
         for item in items:
             refund_round = item.get("refund_round")
+            round_id = item.get("round_id")
             if refund_round:
                 player_id = item.get("player_id")
                 try:
@@ -83,7 +93,16 @@ class GalaxsysItemsRepository(IRepository):
                     )
                     continue
                 user = UserRepository.get_user_by_id(player_id)
-                round_id = item.get("round_id")
+                if round_id:
+                    galaxsys_round = cls.get_round_by_id(round_id)
+                    if galaxsys_round:
+                        if galaxsys_round.is_reverted:
+                            ...
+                        else:
+                            ...
+                    else:
+                        ...
+
                 round_transactions = cls.get_round_items(player_id, round_id)
                 if len(round_transactions) > 0:
                     for gal_transaction in round_transactions:
@@ -405,9 +424,21 @@ class GalaxsysItemsRepository(IRepository):
         for item in items:
             try:
                 user_id = item["player_id"]
-                try:
-                    cls.validate_uuid(user_id)
-                except ValueError as e:
+                if user_id:
+                    try:
+                        cls.validate_uuid(user_id)
+                    except ValueError as e:
+                        response.append(
+                            {
+                                "externalTxId": "",
+                                "balance": 0.0,
+                                "metadata": "",
+                                "info": item["info"],
+                                "errorCode": 4,
+                            }
+                        )
+                        continue
+                else:
                     response.append(
                         {
                             "externalTxId": "",
@@ -443,6 +474,11 @@ class GalaxsysItemsRepository(IRepository):
                             }
                         )
                         continue
+                else:
+                    game_id = cls.validate_game_id(item, response)
+                    if not game_id:
+                        continue
+
                 exists = cls.get_item_if_exists(item["tx_id"])
                 if exists:
                     response.append(
@@ -605,6 +641,7 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
             except Exception as e:
+                print(f"**** error in create bet items {e}")
                 response.append(
                     {
                         "externalTxId": "",
@@ -674,6 +711,7 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
                     case _:
+                        print(f"**** error in create bet 2 {e}")
                         response.append(
                             {
                                 "externalTxId": "",
@@ -690,6 +728,13 @@ class GalaxsysItemsRepository(IRepository):
     def save_bet_to_db(cls, item, response, user, extras):
         savepoint = transaction.savepoint()
         try:
+            if item.get("round_id"):
+                galaxsys_round = cls.get_round_by_id(item["round_id"])
+                if not galaxsys_round:
+                    galaxsys_round = GalaxsysRound.objects.create(round_id=item["round_id"])
+                if galaxsys_round.is_reverted:
+                    print(f"**** Galaxsys round already reverted")
+
             RoundsRepository.create_round(
                 user=user,
                 provider_round_id=item["tx_id"],
@@ -735,6 +780,7 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
+            print(f"**** error in save bet to db {e}")
             LOGGER.exception(e)
             transaction.savepoint_rollback(savepoint)
             raise
