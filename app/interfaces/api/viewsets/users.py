@@ -31,8 +31,11 @@ class LoginView(TokenObtainPairView):
                 return Response({"error": "No active account found"
                                           " with the given credentials"},
                                 status=status.HTTP_400_BAD_REQUEST)
-            serializer.is_valid(raise_exception=True)
-            if not user.check_password(serializer.initial_data.get("password")):
+            if user.check_password(serializer.initial_data.get("password")):
+                if not user.is_active:
+                    return Response({"error": "Account is not active"},
+                                    status=status.HTTP_403_FORBIDDEN)
+            else:
                 raise Exception("Incorrect Phone Number or Password")
         except Exception as e:
             return Response({"error": "Incorrect Phone Number or Password"},
