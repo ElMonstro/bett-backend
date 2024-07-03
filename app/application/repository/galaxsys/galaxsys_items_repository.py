@@ -40,7 +40,7 @@ class GalaxsysItemsRepository(IRepository):
         try:
             user = bet_item.player
             bet_item.reverted = True
-            WalletRepository.debit(user=user, amount=bet_item["bet_amount"])
+            WalletRepository.debit(user=user, amount=bet_item.win_amount)
         except Exception as e:
             LOGGER.exception(e)
             raise
@@ -87,13 +87,13 @@ class GalaxsysItemsRepository(IRepository):
                 round_transactions = cls.get_round_items(player_id, round_id)
                 if len(round_transactions) > 0:
                     for gal_transaction in round_transactions:
-                        if str(user.id) != gal_transaction.player_id:
+                        if str(user.id) != str(gal_transaction.player_id):
                             response.append(
                                 {
-                                    "externalTxId": gal_transaction.get("tx_id"),
-                                    "balance": gal_transaction.get("balance"),
-                                    "metadata": gal_transaction.get("metadata"),
-                                    "info": gal_transaction.get("info"),
+                                    "externalTxId": gal_transaction.tx_id,
+                                    "balance": gal_transaction.balance,
+                                    "metadata": gal_transaction.metadata,
+                                    "info": gal_transaction.info,
                                     "errorCode": 4,
                                 }
                             )
@@ -101,50 +101,50 @@ class GalaxsysItemsRepository(IRepository):
                         if gal_transaction.reverted:
                             response.append(
                                 {
-                                    "externalTxId": gal_transaction.get("tx_id"),
-                                    "balance": gal_transaction.get("balance"),
-                                    "metadata": gal_transaction.get("metadata"),
-                                    "info": gal_transaction.get("info"),
+                                    "externalTxId": gal_transaction.tx_id,
+                                    "balance": gal_transaction.balance,
+                                    "metadata": gal_transaction.metadata,
+                                    "info": gal_transaction.info,
                                     "errorCode": 14,
                                 }
                             )
                             continue
-                        win_amount = gal_transaction.get("win_amount")
-                        bet_amount = gal_transaction.get("win_amount")
+                        win_amount = gal_transaction.win_amount
+                        bet_amount = gal_transaction.bet_amount
                         if win_amount:
                             try:
-                                cls.rollback_bet(gal_transaction)
+                                cls.rollback_win(gal_transaction)
                                 gal_transaction.save()
                                 response.append(
                                     {
-                                        "externalTxId": gal_transaction.get("tx_id"),
-                                        "balance": gal_transaction.get("balance"),
-                                        "metadata": gal_transaction.get("metadata"),
-                                        "info": gal_transaction.get("info"),
+                                        "externalTxId": gal_transaction.tx_id,
+                                        "balance": gal_transaction.balance,
+                                        "metadata": gal_transaction.metadata,
+                                        "info": gal_transaction.info,
                                         "errorCode": 1,
                                     }
                                 )
                             except Exception as e:
                                 response.append(
                                     {
-                                        "externalTxId": gal_transaction.get("tx_id"),
-                                        "balance": gal_transaction.get("balance"),
-                                        "metadata": gal_transaction.get("metadata"),
-                                        "info": gal_transaction.get("info"),
+                                        "externalTxId": gal_transaction.tx_id,
+                                        "balance": gal_transaction.balance,
+                                        "metadata": gal_transaction.metadata,
+                                        "info": gal_transaction.info,
                                         "errorCode": 999,
                                     }
                                 )
                                 continue
                         elif bet_amount:
                             try:
-                                cls.rollback_win(gal_transaction)
+                                cls.rollback_bet(gal_transaction)
                                 gal_transaction.save()
                                 response.append(
                                     {
-                                        "externalTxId": gal_transaction.get("tx_id"),
-                                        "balance": gal_transaction.get("balance"),
-                                        "metadata": gal_transaction.get("metadata"),
-                                        "info": gal_transaction.get("info"),
+                                        "externalTxId": gal_transaction.tx_id,
+                                        "balance": gal_transaction.balance,
+                                        "metadata": gal_transaction.metadata,
+                                        "info": gal_transaction.info,
                                         "errorCode": 1,
                                     }
                                 )
@@ -152,10 +152,10 @@ class GalaxsysItemsRepository(IRepository):
                                 LOGGER.exception(e)
                                 response.append(
                                     {
-                                        "externalTxId": gal_transaction.get("tx_id"),
-                                        "balance": gal_transaction.get("balance"),
-                                        "metadata": gal_transaction.get("metadata"),
-                                        "info": gal_transaction.get("info"),
+                                        "externalTxId": gal_transaction.tx_id,
+                                        "balance": gal_transaction.balance,
+                                        "metadata": gal_transaction.metadata,
+                                        "info": gal_transaction.info,
                                         "errorCode": 999,
                                     }
                                 )
@@ -218,7 +218,15 @@ class GalaxsysItemsRepository(IRepository):
                                 )
                                 raise
                     else:
-                        #print(f"***** item with originaltxid: {original_tx_id} not found")
+                        response.append(
+                            {
+                                "externalTxId": item.tx_id,
+                                "balance": 0.0,
+                                "metadata": item.metadata,
+                                "info": item.info,
+                                "errorCode": 7,
+                            }
+                        )
 
                         ...
 
@@ -247,26 +255,26 @@ class GalaxsysItemsRepository(IRepository):
                         if gal_transaction.reverted:
                             response.append(
                                 {
-                                    "externalTxId": gal_transaction.get("tx_id"),
-                                    "balance": gal_transaction.get("balance"),
-                                    "metadata": gal_transaction.get("metadata"),
-                                    "info": gal_transaction.get("info"),
+                                    "externalTxId": gal_transaction.tx_id,
+                                    "balance": gal_transaction.balance,
+                                    "metadata": gal_transaction.metadata,
+                                    "info": gal_transaction.info,
                                     "errorCode": 14,
                                 }
                             )
                             continue
-                        win_amount = gal_transaction.get("win_amount")
-                        bet_amount = gal_transaction.get("win_amount")
+                        win_amount = gal_transaction.win_amount
+                        bet_amount = gal_transaction.win_amount
                         if win_amount:
                             try:
                                 cls.rollback_bet(gal_transaction)
                                 gal_transaction.save()
                                 response.append(
                                     {
-                                        "externalTxId": gal_transaction.get("tx_id"),
-                                        "balance": gal_transaction.get("balance"),
-                                        "metadata": gal_transaction.get("metadata"),
-                                        "info": gal_transaction.get("info"),
+                                        "externalTxId": gal_transaction.tx_id,
+                                        "balance": gal_transaction.balance,
+                                        "metadata": gal_transaction.metadata,
+                                        "info": gal_transaction.info,
                                         "errorCode": 1,
                                     }
                                 )
