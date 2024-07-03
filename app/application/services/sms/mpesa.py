@@ -22,7 +22,7 @@ class MpesaSMSService(IService):
     """
 
     api_key = settings.BULKSMS_API_KEY
-    sender_name = settings.BULKSMS_SENDER_PROMOTIONAl
+    sender_name = settings.BULKSMS_SENDER_PROMOTIONAL
     url = settings.BULKSMS_URL
 
     timeout = 120
