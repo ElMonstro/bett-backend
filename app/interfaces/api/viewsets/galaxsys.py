@@ -25,6 +25,7 @@ from app.application.repository.galaxsys.galaxsys_items_repository import Galaxs
 from app.application.utils.tokens import GameToken
 from app.interfaces.api.serializers import galaxsys as galaxsys_serializers
 from app.interfaces.api.serializers.galaxsys.bet import BetTransactionSerializer
+from app.interfaces.api.serializers.galaxsys.refresh_token import RefreshTokenSerializer
 from app.interfaces.api.serializers.galaxsys.serializer import CustomGalaxsysException
 from app.interfaces.api.serializers.galaxsys.signatures import Signature
 
@@ -229,6 +230,33 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 "signature": signature,
                 "errorCode": 1,
                 "items": response,
+            },
+            status_code=status.HTTP_200_OK,
+        )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        permission_classes=[rest_permissions.AllowAny],
+        serializer_class=RefreshTokenSerializer,
+        url_path="refreshtoken"
+    )
+    def refresh_token(self, request):
+        """
+        Handle POST requests to refresh a token.
+        """
+        serializer = self.get_serializer(data=request.data, context={})
+        serializer.is_valid(raise_exception=True)
+        token = serializer.process(serializer.validated_data)
+        timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
+        signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
+
+        return GalaxyViewSet.standard_response(
+            response_data={
+                "timestamp": timestamp,
+                "signature": signature,
+                "errorCode": 1,
+                "token": str(token)
             },
             status_code=status.HTTP_200_OK,
         )
