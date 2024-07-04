@@ -98,7 +98,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         # compare the generated signature with the signature in the request
         token = serializer.validated_data["token"]
-        token = GameToken(token)
+        token = GameToken(token, verify=False)
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
         balance, updated_at = WalletRepository.get_wallet_info(user)

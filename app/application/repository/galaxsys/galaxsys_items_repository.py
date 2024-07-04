@@ -62,7 +62,7 @@ class GalaxsysItemsRepository(IRepository):
         return GalaxsysRound.objects.filter(round_id=round_id).first()
 
     @classmethod
-    def get_with_bet_tx_id(cls, bet_tx_id):
+    def get_win_with_bet_tx_id(cls, bet_tx_id):
         return cls.model.objects.filter(original_tx_id=bet_tx_id).first()
 
     @classmethod
@@ -93,15 +93,30 @@ class GalaxsysItemsRepository(IRepository):
                     )
                     continue
                 user = UserRepository.get_user_by_id(player_id)
+
                 if round_id:
                     galaxsys_round = cls.get_round_by_id(round_id)
-                    if galaxsys_round:
-                        if galaxsys_round.is_reverted:
-                            ...
-                        else:
-                            ...
+                    if not galaxsys_round:
+                        response.append(
+                            {
+                                "externalTxId": item.get("tx_id"),
+                                "balance": 0.0,
+                                "info": item.get("info"),
+                                "errorCode": 7,
+                            }
+                        )
+                        return
                     else:
-                        ...
+                        if galaxsys_round.is_reverted:
+                            response.append(
+                                {
+                                    "externalTxId": item.get("tx_id"),
+                                    "balance": 0.0,
+                                    "info": item.get("info"),
+                                    "errorCode": 14,
+                                }
+                            )
+                            return
 
                 round_transactions = cls.get_round_items(player_id, round_id)
                 if len(round_transactions) > 0:
@@ -117,7 +132,7 @@ class GalaxsysItemsRepository(IRepository):
                                 }
                             )
                             continue
-                        if gal_transaction.reverted:
+                        if gal_transaction.reverted or galaxsys_round.is_reverted:
                             response.append(
                                 {
                                     "externalTxId": gal_transaction.tx_id,
@@ -179,10 +194,64 @@ class GalaxsysItemsRepository(IRepository):
                                     }
                                 )
                                 continue
+                try:
+                    galaxsys_round.is_reverted = True
+                    galaxsys_round.save()
+                except Exception as e:
+                    LOGGER.exception(e)
             else:
+                tx_id = item.get("tx_id")
+                if tx_id:
+                    item_already_exists = cls.get_item_if_exists(tx_id)
+                    if item_already_exists:
+                        response.append(
+                            {
+                                "externalTxId": item.get("tx_id"),
+                                "balance": item.get("balance"),
+                                "metadata": item.get("metadata"),
+                                "info": item.get("info"),
+                                "errorCode": 8,
+                            }
+                        )
+                        continue
                 original_tx_id = item.get("original_tx_id")
                 if original_tx_id:
                     exists = cls.get_item_if_exists(original_tx_id)
+                    if not exists:
+                        response.append(
+                            {
+                                "externalTxId": item.get("tx_id"),
+                                "balance": 0.0,
+                                "metadata": item.get("metadata"),
+                                "info": item.get("info"),
+                                "errorCode": 7
+                            }
+                        )
+                        continue
+                    galaxsys_round = cls.get_round_by_id(exists.round_id)
+                    if not galaxsys_round:
+                        response.append(
+                            {
+                                "externalTxId": item.get("tx_id"),
+                                "balance": 0.0,
+                                "metadata": item.get("metadata"),
+                                "info": item.get("info"),
+                                "errorCode": 7
+                            }
+                        )
+                        continue
+                    else:
+                        if galaxsys_round.is_reverted:
+                            response.append(
+                                {
+                                    "externalTxId": item.get("tx_id"),
+                                    "balance": 0.0,
+                                    "metadata": item.get("metadata"),
+                                    "info": item.get("info"),
+                                    "errorCode": 14
+                                }
+                            )
+                            continue
                     if exists:
                         reverted = exists.reverted
                         if reverted:
@@ -212,6 +281,17 @@ class GalaxsysItemsRepository(IRepository):
                             continue
                         if bet_amount:
                             # is a bet, try to roll it back
+                            # check if there is a win associated with this bet
+                            associated_win = cls.get_win_with_bet_tx_id(original_tx_id)
+                            if associated_win:
+                                response.append({
+                                    "externalTxId": exists.tx_id,
+                                    "balance": exists.balance,
+                                    "metadata": exists.metadata,
+                                    "info": exists.info,
+                                    "errorCode": 20,
+                                }
+                                )
                             try:
                                 cls.rollback_bet(exists)
                                 exists.save()
@@ -639,7 +719,6 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
             except Exception as e:
-                print(f"**** error in create bet items {e}")
                 response.append(
                     {
                         "externalTxId": "",
@@ -692,6 +771,20 @@ class GalaxsysItemsRepository(IRepository):
                     }
                 )
                 continue
+            round_id = item.get("round_id")
+            galaxsys_round = cls.get_round_by_id(round_id)
+            if not galaxsys_round:
+                galaxsys_round = GalaxsysRound.objects.create(round_id=round_id)
+            if galaxsys_round.is_reverted:
+                response.append(
+                    {
+                        "externalTxId": "",
+                        "balance": 0.0,
+                        "metadata": "",
+                        "info": item["info"],
+                        "errorCode": 14,
+                    })
+                continue
             try:
                 cls.save_bet_to_db(item, response, user, extras)
                 continue
@@ -709,7 +802,6 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
                     case _:
-                        print(f"**** error in create bet 2 {e}")
                         response.append(
                             {
                                 "externalTxId": "",
@@ -778,7 +870,6 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
-            print(f"**** error in save bet to db {e}")
             LOGGER.exception(e)
             transaction.savepoint_rollback(savepoint)
             raise
@@ -789,6 +880,7 @@ class GalaxsysItemsRepository(IRepository):
     @transaction.atomic
     def save_win_to_db(cls, item, response, user):
         savepoint = transaction.savepoint()
+        original_tx_id = item.get("bet_tx_id")
         try:
             game_id = item.get("game_id")
             RoundsRepository.create_round(
@@ -810,7 +902,7 @@ class GalaxsysItemsRepository(IRepository):
                 updated_by=user.id,
                 operation_type=item.get("operation_type"),
                 occurred_at=timezone.now(),
-                # bet_tx_id=item.get("bet_tx_id"),
+                original_tx_id=original_tx_id,
                 tx_id=item.get("tx_id"),
                 currency_id=item.get("currency_id"),
                 round_id=item.get("round_id") or item.get("bet_tx_id"),
