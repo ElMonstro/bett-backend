@@ -27,3 +27,4 @@ class GalaxsysItem(BaseModel):
     is_combine_rounds = models.BooleanField(default=False, null=True)
     balance = models.DecimalField(max_digits=14, decimal_places=2, blank=True, null=True)
     reverted = models.BooleanField(default=False, null=True)
+

@@ -13,7 +13,7 @@ class CustomGalaxsysException(APIException):
     status_code = 200
     default_error_code = 999
 
-    def __init__(self, detail=None, error_code=None):
+    def __init__(self, detail=None, error_code=None, items=None):
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
         self.detail = {
@@ -25,6 +25,8 @@ class CustomGalaxsysException(APIException):
             self.detail["error_message"] = detail
         if error_code:
             self.detail["errorCode"] = error_code
+        if items is not None:
+            self.detail["items"] = items
 
 
 class DataValidator(serializers.Serializer):
@@ -55,15 +57,20 @@ class DataValidator(serializers.Serializer):
         generated_signature = Signature.generate_signature(operator_id, timestamp)
         if generated_signature != signature:
             raise CustomGalaxsysException(
-                detail="Wrong API Credentials", error_code=12
-
+                detail="Wrong API Credentials", error_code=12, items=[{
+                    "externalTxId": "", "balance": 0.0,
+                    "info": 11, "errorCode": 12, "metadata": ""
+                }]
             )
         return True
 
     def validate_serializer_operator_id(self, operator_id):
         if operator_id != settings.GALAXSYS_OPERATOR_ID:
             raise CustomGalaxsysException(
-                detail="Wrong Operator id", error_code=15
+                detail="Wrong Operator id", error_code=15, items=[{
+                    "externalTxId": "", "balance": 0.0,
+                    "info": 11, "errorCode": 15, "metadata": ""
+                }]
             )
         return True
 
@@ -71,7 +78,6 @@ class DataValidator(serializers.Serializer):
         try:
             token = GameToken(token, verify=False)
         except Exception:
-
             raise CustomGalaxsysException(
                 detail=f"Session not found", error_code=2
             ) from None
@@ -107,6 +113,9 @@ class DataValidator(serializers.Serializer):
             "roundFinished": "round_finished",
             "originalTxId": "original_tx_id",
             "refundRound": "refund_round",
+            "changeToken": "change_token",
+            "tokenLifeTime":"token_life_time",
+
         }
 
         for camel_case, snake_case in key_mapping.items():
@@ -151,7 +160,7 @@ class GetBalanceSerializer(DataValidator, serializers.Serializer):
 
 
 class WinItemSerializer(DataValidator, serializers.Serializer):
-    player_id = serializers.CharField(required=False)
+    player_id = serializers.CharField(required=False, allow_null=True)
     game_id = serializers.IntegerField(required=False, allow_null=True)
     round_id = serializers.CharField(required=False, allow_null=True)
     tx_id = serializers.CharField(required=False)
