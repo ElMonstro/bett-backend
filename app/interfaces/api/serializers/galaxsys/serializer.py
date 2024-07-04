@@ -113,6 +113,9 @@ class DataValidator(serializers.Serializer):
             "roundFinished": "round_finished",
             "originalTxId": "original_tx_id",
             "refundRound": "refund_round",
+            "changeToken": "change_token",
+            "tokenLifeTime":"token_life_time",
+
         }
 
         for camel_case, snake_case in key_mapping.items():
