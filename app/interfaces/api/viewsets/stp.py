@@ -158,15 +158,6 @@ class STPWallet(viewsets.GenericViewSet):
                             user=UserRepository.get_user_by_id(user_id),
                             **validated_data,
                         )
-                        RoundsRepository.create_round(
-                            user=user,
-                            provider_round_id=transaction_id,
-                            win_amount=validated_data.get("payout_amount"),
-                            game_id=validated_data.get("game_id"),
-                            provider="stp",
-                            round_type=choices.RoundTypes.BET,
-                            occurred_at=transaction_timestamp,
-                        )
 
                     except ValueError as e:
                         if str(e) == "duplicate transaction id":
@@ -224,17 +215,6 @@ class STPWallet(viewsets.GenericViewSet):
                     balance,  # balance is in cents
                     updated_at,
                 ) = STPTransactionRepository.create_stp_transaction(user=user, **validated_data)
-                RoundsRepository.create_round(
-                    user=user,
-                    provider_round_id=transaction_id,
-                    win_amount=validated_data.get("payout_amount"),
-                    game_id=validated_data.get("game_id"),
-                    provider="stp",
-                    round_type=choices.RoundTypes.FREE_ROUND
-                    if is_free_round
-                    else choices.RoundTypes.WIN,
-                    occurred_at=transaction_timestamp,
-                )
             except ValueError as e:
                 if str(e) == "duplicate transaction id":
                     return Response(status=status.HTTP_304_NOT_MODIFIED)

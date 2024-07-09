@@ -54,11 +54,11 @@ class STPTransactionRepository(IRepository):
                 bet_amount=bet_amount / 100 if bet_amount else None,
                 game_id=kwargs.get("game_id"),
                 provider="stp",
-                round_type=(
-                    choices.RoundTypes.BET
-                    if transaction_type == STPTransactionTypes.DEBIT.value
-                    else choices.RoundTypes.WIN
-                ),
+                # round_type=(
+                #     choices.RoundTypes.BET
+                #     if transaction_type == STPTransactionTypes.DEBIT.value
+                #     else choices.RoundTypes.WIN
+                # ),
                 occurred_at=timezone.now(),
             )
 
