@@ -62,12 +62,55 @@ class GalaxsysItemsRepository(IRepository):
         return GalaxsysRound.objects.filter(round_id=round_id).first()
 
     @classmethod
+    def save_refund_to_db(cls, item, user):
+        try:
+            cls.model.objects.create(
+                player=user,
+                tx_id=item["tx_id"],
+                game_id=item.get("game_id"),
+                currency_id="KES",
+                info=item.get("info"),
+                metadata=item.get("metadata"),
+                created_by=user.id,
+                updated_by=user.id,
+                occurred_at=timezone.now(),
+                player_id=user.id,
+                round_id=item.get("round_id") if item.get("round_id") else "",
+            )
+
+        except Exception as e:
+            LOGGER.exception(e)
+            raise
+
+    @classmethod
     def get_win_with_bet_tx_id(cls, bet_tx_id):
         return cls.model.objects.filter(original_tx_id=bet_tx_id).first()
 
     @classmethod
     def check_if_round_has_refund(cls, round_id):
         return cls.model.objects.filter(round_id=round_id, reverted=True).exists()
+
+    @classmethod
+    @transaction.atomic
+    def refund_round(cls, round_items):
+        for item in round_items:
+            win_amount = item.win_amount
+            bet_amount = item.bet_amount
+            if bet_amount:
+                try:
+                    cls.rollback_bet(item)
+                    item.save()
+                except Exception as e:
+                    LOGGER.exception(e)
+                    raise
+            elif win_amount:
+                try:
+                    cls.rollback_win(item)
+                    item.save()
+                except Exception as e:
+                    LOGGER.exception(e)
+                    raise
+            item.save()
 
     @classmethod
     def refund_items(cls, response, items):
@@ -815,16 +858,9 @@ class GalaxsysItemsRepository(IRepository):
 
     @classmethod
     @transaction.atomic
-    def save_bet_to_db(cls, item, response, user, extras):
+    def save_bet_to_db(cls, item, response=None, user=None, extras=None):
         savepoint = transaction.savepoint()
         try:
-            if item.get("round_id"):
-                galaxsys_round = cls.get_round_by_id(item["round_id"])
-                if not galaxsys_round:
-                    galaxsys_round = GalaxsysRound.objects.create(round_id=item["round_id"])
-                if galaxsys_round.is_reverted:
-                    print(f"**** Galaxsys round already reverted")
-
             RoundsRepository.create_round(
                 user=user,
                 provider_round_id=item["tx_id"],
@@ -832,7 +868,6 @@ class GalaxsysItemsRepository(IRepository):
                 # TODO create a converter for game_id to meaningful game name
                 game_id=str(item["game_id"]),
                 provider="galaxsys",
-                round_type=choices.RoundTypes.BET,
             )
             balance, _ = WalletRepository.debit(user, item["bet_amount"])
             # rolled back
@@ -870,9 +905,10 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
+            print(f"***** Error saving bet to db: {e}")
             LOGGER.exception(e)
             transaction.savepoint_rollback(savepoint)
-            raise
+            raise e
         else:
             transaction.savepoint_commit(savepoint)
 
@@ -890,7 +926,7 @@ class GalaxsysItemsRepository(IRepository):
                 # TODO create a converter for game_id to meaningful game name
                 game_id=game_id,
                 provider="galaxsys",
-                round_type=choices.RoundTypes.WIN,
+                # round_type=choices.RoundTypes.WIN,
             )
             balance, _ = WalletRepository.credit(user, item["win_amount"])
 
@@ -902,7 +938,7 @@ class GalaxsysItemsRepository(IRepository):
                 updated_by=user.id,
                 operation_type=item.get("operation_type"),
                 occurred_at=timezone.now(),
-                original_tx_id=original_tx_id,
+                original_tx_id=original_tx_id if original_tx_id else "",
                 tx_id=item.get("tx_id"),
                 currency_id=item.get("currency_id"),
                 round_id=item.get("round_id") or item.get("bet_tx_id"),
@@ -920,7 +956,14 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
+            print(f"***** Error saving win to db: {e}")
             transaction.savepoint_rollback(savepoint)
             raise
         else:
             transaction.savepoint_commit(savepoint)
+
+    @classmethod
+    @transaction.atomic
+    def create_bet_item(cls):
+
+        ...

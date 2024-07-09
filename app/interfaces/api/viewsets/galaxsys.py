@@ -101,6 +101,10 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         token = GameToken(token, verify=False)
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
+        if not user:
+            return GalaxyViewSet.customizable_error_response(
+                error_code=2, detail="Wrong token"
+            )
         balance, updated_at = WalletRepository.get_wallet_info(user)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -110,7 +114,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             "message": "Success",
             "playerId": user_id,
             "userName": user.username,
-            "balance": balance.quantize(Decimal("0.0001")),
+            "balance": balance,
             "birtDate": "1991-03-09 00:00:00.000",
             "email": "email@email.com",
             "gender": 1,
@@ -154,7 +158,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
             GalaxyViewSet.customizable_error_response(
                 error_code=16, detail="Wrong Currency Id"
             )
-
         balance, updated_at = WalletRepository.get_wallet_info(user)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -163,7 +166,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 "timestamp": timestamp,
                 "signature": signature,
                 "errorCode": 1,
-                "balance": float(f"{balance.quantize(Decimal("0.0001")):.4f}"),
+                "balance": balance,
                 "currencyId": user.currency,
             },
             status_code=status.HTTP_200_OK,
@@ -188,39 +191,41 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         all_or_none = serializer.validated_data.get("all_or_none")
         response = []
         extras = {}
-        if all_or_none:
-            """
-             all or none is true:
-                if one of the items is duplicate, the remaining
-                transactions of the array are processed,
-                save all the transactions including the duplicates
-                and return them in the response.
-                If one of the transactions fails, all the transactions
-                fail, return a response with timestamp, signature
-                error code and items = NULL
-            """
-            try:
-                GalaxsysItemsRepository.create_all_or_none_items(
-                    response=response, items=serializer.validated_data["items"], extras=extras
-                )
+        # if all_or_none:
+        #     """
+        #      all or none is true:
+        #         if one of the items is duplicate, the remaining
+        #         transactions of the array are processed,
+        #         save all the transactions including the duplicates
+        #         and return them in the response.
+        #         If one of the transactions fails, all the transactions
+        #         fail, return a response with timestamp, signature
+        #         error code and items = NULL
+        #     """
+        #     try:
+        #         GalaxsysItemsRepository.create_all_or_none_items(
+        #             response=response, items=serializer.validated_data["items"], extras=extras
+        #         )
+        #
+        #     except Exception as e:
+        #         logging.exception(e)
+        #     if response and response[0] == "NULL":
+        #         response = None
+        #
+        # else:
+        #     """
+        #     all or none is false:
+        #         if one of the items is duplicate, process all the others and fetch
+        #         the the duplicate but with error 8
+        #     """
+        #     try:
+        #         GalaxsysItemsRepository.create_bet_items(
+        #             response=response, items=serializer.validated_data["items"], extras=extras
+        #         )
+        #     except Exception as e:
+        #         logger.exception(e)
 
-            except Exception as e:
-                logging.exception(e)
-            if response and response[0] == "NULL":
-                response = None
-
-        else:
-            """
-            all or none is false:
-                if one of the items is duplicate, process all the others and fetch
-                the the duplicate but with error 8
-            """
-            try:
-                GalaxsysItemsRepository.create_bet_items(
-                    response=response, items=serializer.validated_data["items"], extras=extras
-                )
-            except Exception as e:
-                logger.exception(e)
+        serializer.process(response)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -272,40 +277,14 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         logger.info(msg)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        all_or_none = serializer.validated_data.get("all_or_none")
         response = []
-        if all_or_none:
-            """
-             all or none is true:
-                if one of the items is duplicate, the remaining
-                transactions of the array are processed,
-                save all the transactions including the duplicates
-                and return them in the response.
-                If one of the transactions fails, all the transactions
-                fail, return a response with timestamp, signature
-                error code and items = NULL
-            """
-            try:
-                GalaxsysItemsRepository.create_all_or_none_win_items(
-                    response=response, items=serializer.validated_data["items"]
-                )
-            except Exception as e:
-                logger.exception(e)
-            if response and response[0] == "NULL":
-                response = "NULL"
-        else:
-            """
-            all or none is false:
-                if one of the items is duplicate, process all the others and fetch
-                the the duplicate but with error 8
-            """
-            try:
-                GalaxsysItemsRepository.create_win_items(
-                    response=response, items=serializer.validated_data["items"]
-                )
-            except Exception as e:
-                logger.exception(e)
+        serializer.process(response)
+        # try:
+        #     GalaxsysItemsRepository.create_win_items(
+        #         response=response, items=serializer.validated_data["items"]
+        #     )
+        # except Exception as e:
+        #     logger.exception(e)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -358,23 +337,23 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         response = []
+        serializer.process(response)
 
-        all_or_none = serializer.validated_data.get("all_or_none")
-        if all_or_none:
-            """
-            """
-            try:
-                GalaxsysItemsRepository.refund_all_or_none_items(
-                    response, serializer.validated_data["items"]
-                )
-            except Exception as e:
-                logger.exception(e)
-        else:
-            try:
-                GalaxsysItemsRepository.refund_items(response, serializer.validated_data["items"])
-            except Exception as e:
-                print(f"***** exception refunding {e}")
-                logger.exception(e)
+        # all_or_none = serializer.validated_data.get("all_or_none")
+        # if all_or_none:
+        #     """
+        #     """
+        #     try:
+        #         GalaxsysItemsRepository.refund_all_or_none_items(
+        #             response, serializer.validated_data["items"]
+        #         )
+        #     except Exception as e:
+        #         logger.exception(e)
+        # else:
+        #     try:
+        #         GalaxsysItemsRepository.refund_items(response, serializer.validated_data["items"])
+        #     except Exception as e:
+        #         logger.exception(e)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
 
