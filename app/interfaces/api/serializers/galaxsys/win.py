@@ -121,7 +121,7 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                 if round_id:
                     round_exists = GalaxsysItemsRepository.get_round_by_id(round_id)
                     if round_exists:
-                        if round_exists.is_reverted:
+                        if round_exists.reverted:
                             response.append(
                                 {
                                     "externalTxId": item["tx_id"],

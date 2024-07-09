@@ -56,10 +56,10 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
         if self.context["token_users"].get(token):
             if str(self.context["token_users"][token].id) != player_id:
                 raise galaxsys_serializers.CustomGalaxsysException(
-                    detail="Wrong Player Id", error_code=4,items=[{
-                    "externalTxId": "", "balance": self.player_balance,
-                    "info": 11, "errorCode": 4, "metadata": ""
-                }]
+                    detail="Wrong Player Id", error_code=4, items=[{
+                        "externalTxId": "", "balance": self.player_balance,
+                        "info": 11, "errorCode": 4, "metadata": ""
+                    }]
                 )
 
     def set_player_from_token_or_player_id(self, token, player_id):
@@ -126,10 +126,17 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                     continue
                 round_exists = GalaxsysItemsRepository.get_round_by_id(round_id)
                 if round_exists:
-                    if round_exists.is_reverted:
-                        raise galaxsys_serializers.CustomGalaxsysException(
-                            detail="Transaction Already Rolled Back", error_code=14
+                    if round_exists.reverted:
+                        response.append(
+                            {
+                                "externalTxId": "",
+                                "balance": self.player_balance,
+                                "metadata": "",
+                                "info": item["info"],
+                                "errorCode": 14,
+                            }
                         )
+                        continue
                 else:
                     galaxsys_round = GalaxsysRound.objects.create(round_id=round_id, player_id=self.user.id)
                 bet_exists = GalaxsysItemsRepository.get_item_if_exists(item["tx_id"])

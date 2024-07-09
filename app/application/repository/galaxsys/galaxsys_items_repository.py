@@ -150,7 +150,7 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         return
                     else:
-                        if galaxsys_round.is_reverted:
+                        if galaxsys_round.reverted:
                             response.append(
                                 {
                                     "externalTxId": item.get("tx_id"),
@@ -175,7 +175,7 @@ class GalaxsysItemsRepository(IRepository):
                                 }
                             )
                             continue
-                        if gal_transaction.reverted or galaxsys_round.is_reverted:
+                        if gal_transaction.reverted or galaxsys_round.reverted:
                             response.append(
                                 {
                                     "externalTxId": gal_transaction.tx_id,
@@ -238,7 +238,7 @@ class GalaxsysItemsRepository(IRepository):
                                 )
                                 continue
                 try:
-                    galaxsys_round.is_reverted = True
+                    galaxsys_round.reverted = True
                     galaxsys_round.save()
                 except Exception as e:
                     LOGGER.exception(e)
@@ -284,7 +284,7 @@ class GalaxsysItemsRepository(IRepository):
                         )
                         continue
                     else:
-                        if galaxsys_round.is_reverted:
+                        if galaxsys_round.reverted:
                             response.append(
                                 {
                                     "externalTxId": item.get("tx_id"),
@@ -818,7 +818,7 @@ class GalaxsysItemsRepository(IRepository):
             galaxsys_round = cls.get_round_by_id(round_id)
             if not galaxsys_round:
                 galaxsys_round = GalaxsysRound.objects.create(round_id=round_id)
-            if galaxsys_round.is_reverted:
+            if galaxsys_round.reverted:
                 response.append(
                     {
                         "externalTxId": "",
