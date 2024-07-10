@@ -1,3 +1,5 @@
+from datetime import timedelta, datetime
+
 from rest_framework import serializers
 
 from app.application.repository import RoundsRepository
@@ -57,7 +59,7 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
             if str(self.context["token_users"][token].id) != player_id:
                 raise galaxsys_serializers.CustomGalaxsysException(
                     detail="Wrong Player Id", error_code=4, items=[{
-                        "externalTxId": "", "balance": self.player_balance,
+                        "externalTxId": "", "balance": 0.0,
                         "info": 11, "errorCode": 4, "metadata": ""
                     }]
                 )
@@ -119,13 +121,13 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
     def process(self, response):
         for item in self.validated_data["items"]:
             try:
-
                 self.token = item.get("token")
                 round_id = item.get("round_id")
                 ignore_expiry = item.get("ignore_expiry")
                 if not ignore_expiry:
                     try:
                         self.token.check_exp()
+                        self.token.set_exp(from_time=datetime.now(), lifetime=timedelta(minutes=30))
                     except Exception as e:
                         response.append({
                             "externalTxId": "", "balance": self.player_balance,
