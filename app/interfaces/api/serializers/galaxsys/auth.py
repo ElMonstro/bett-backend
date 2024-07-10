@@ -13,7 +13,7 @@ class AuthSerializer(DataValidator, serializers.Serializer):
     def validate_serializer_operator_id(self, operator_id):
         if operator_id != settings.GALAXSYS_OPERATOR_ID:
             raise CustomGalaxsysException(
-                detail="Wrong Operator id", error_code=15, extras={"balance": 0.0}
+                detail="Wrong Operator id", error_code=15, extras={"balance": 0.0, "currencyId": "KES"}
             )
 
     def validate_serializer_token(self, token, ignore_expiry=False):
@@ -25,6 +25,7 @@ class AuthSerializer(DataValidator, serializers.Serializer):
                 detail=f"Session not found", error_code=2,
                 extras={
                     "balance": 0.0,
+                    "currencyId": "KES"
                 }
             ) from None
         if ignore_expiry:
@@ -36,6 +37,7 @@ class AuthSerializer(DataValidator, serializers.Serializer):
                 detail=f"Session expired", error_code=3,
                 extras={
                     "balance": 0.0,
+                    "currencyId": "KES"
                 }
             ) from None
         return True
@@ -46,7 +48,8 @@ class AuthSerializer(DataValidator, serializers.Serializer):
         if generated_signature != signature:
             raise CustomGalaxsysException(
                 detail="Invalid Signature", error_code=12, extras={
-                    "balance": 0.0
+                    "balance": 0.0,
+                    "currencyId": "KES"
                 }
             )
 
