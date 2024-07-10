@@ -142,7 +142,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
         if currency_id != user_currency_id:
             raise CustomGalaxsysException(
                 detail="Wrong Currency Id", error_code=16, items=[{
-                    "externalTxId": "", "balance": self.player_balance,
+                    "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 16, "metadata": ""
                 }]
             )
@@ -156,7 +156,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
         if generated_signature != signature:
             raise CustomGalaxsysException(
                 detail="Wrong API Credentials", error_code=12, items=[{
-                    "externalTxId": "", "balance": self.player_balance,
+                    "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 12, "metadata": ""
                 }]
             )
@@ -166,7 +166,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
         if operator_id != settings.GALAXSYS_OPERATOR_ID:
             raise CustomGalaxsysException(
                 detail="Wrong Operator id", error_code=15, items=[{
-                    "externalTxId": "", "balance": self.player_balance,
+                    "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 15, "metadata": ""
                 }]
             )
@@ -180,7 +180,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
             raise CustomGalaxsysException(
                 detail=f"Session not found", error_code=2,
                 items=[{
-                    "externalTxId": "", "balance": self.player_balance,
+                    "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 2, "metadata": ""
                 }]
             ) from None
@@ -192,7 +192,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
             raise CustomGalaxsysException(
                 detail=f"Session expired", error_code=3,
                 items=[{
-                    "externalTxId": "", "balance": self.player_balance,
+                    "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 3, "metadata": ""
                 }]
             ) from None

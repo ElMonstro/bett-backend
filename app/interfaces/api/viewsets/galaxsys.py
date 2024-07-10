@@ -151,8 +151,10 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
         if str(user_id) != request.data["player_id"]:
-            return GalaxyViewSet.customizable_error_response(
-                error_code=4, detail="Wrong Player Id"
+            raise CustomGalaxsysException(
+                error_code=4, detail="Wrong Player Id", extras={
+                    "balance": 0.0
+                }
             )
         if not serializer.currency_validator(request.data["currency_id"], user.currency):
             GalaxyViewSet.customizable_error_response(

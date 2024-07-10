@@ -17,15 +17,24 @@ class GetBalanceSerializer(DataValidator, serializers.Serializer):
         if generated_signature != signature:
             raise CustomGalaxsysException(
                 detail="Invalid Signature", error_code=12, extras={
-                    "balance": self.player_balance
+                    "balance": 0.0
                 }
             )
+
+    def currency_validator(self, currency_id, user_currency_id):
+        if currency_id != user_currency_id:
+            raise CustomGalaxsysException(
+                detail="Wrong Currency Id", error_code=16, extras={
+                    "balance":0.0
+                }
+            )
+        return True
 
     def validate_serializer_operator_id(self, operator_id):
         if operator_id != settings.GALAXSYS_OPERATOR_ID:
             raise CustomGalaxsysException(
                 detail="Wrong Operator id", error_code=15, extras={
-                    "balance": self.player_balance
+                    "balance": 0.0
                 }
             )
         return True
@@ -38,7 +47,7 @@ class GetBalanceSerializer(DataValidator, serializers.Serializer):
             raise CustomGalaxsysException(
                 detail=f"Session not found", error_code=2,
                 extras={
-                    "balance": self.player_balance
+                    "balance": 0.0
                 }
             ) from None
         if ignore_expiry:
@@ -49,7 +58,7 @@ class GetBalanceSerializer(DataValidator, serializers.Serializer):
             raise CustomGalaxsysException(
                 detail=f"Session expired", error_code=3,
                 extras={
-                    "balance": self.player_balance
+                    "balance": 0.0
                 }
             ) from None
         return True
