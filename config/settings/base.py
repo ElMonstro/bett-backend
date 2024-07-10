@@ -213,7 +213,7 @@ LOGGING = {
     "root": {"level": "DEBUG" if DEBUG else "INFO", "handlers": ["console"]},
     "loggers": {
         "django": {
-            "level": "DEBUG" if DEBUG else "INFO",
+            "level": "INFO" if DEBUG else "INFO",
             "handlers": ["console"],
             "propagate": False,
         },
