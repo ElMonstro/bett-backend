@@ -72,7 +72,8 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 "timestamp": timestamp,
                 "signature": signature,
                 "errorCode": error_code,
-                "detail": detail
+                "detail": detail,
+                "currencyId": "KES"
             },
             status=status.HTTP_200_OK,
         )
@@ -153,7 +154,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         if str(user_id) != request.data["player_id"]:
             raise CustomGalaxsysException(
                 error_code=4, detail="Wrong Player Id", extras={
-                    "balance": 0.0
+                    "balance": 0.0, "currencyId": "KES"
                 }
             )
         if not serializer.currency_validator(request.data["currency_id"], user.currency):

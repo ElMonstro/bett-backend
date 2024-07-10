@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta
+from django.conf import settings
 from rest_framework import serializers
 from rest_framework.fields import empty
 
+import app
 from app.application.repository import UserRepository
 from app.application.utils.tokens import GameToken
 from app.interfaces.api.serializers.galaxsys.serializer import DataValidator, CustomGalaxsysException
@@ -20,6 +22,38 @@ class RefreshTokenSerializer(DataValidator, serializers.Serializer):
         "token_life_time",
         "change_token",
     ]
+
+    def validate_serializer_operator_id(self, operator_id):
+        if operator_id != settings.GALAXSYS_OPERATOR_ID:
+            raise CustomGalaxsysException(
+                detail="Wrong Operator id", error_code=15
+            )
+
+    def signature_validator(self, operator_id, signature, timestamp):
+        generated_signature = app.interfaces.api.serializers.galaxsys.Signature.generate_signature(operator_id,
+                                                                                                   timestamp)
+        if generated_signature != signature:
+            raise CustomGalaxsysException(
+                detail="Invalid Signature", error_code=12
+            )
+
+    def validate_serializer_token(self, token, ignore_expiry=False):
+        try:
+            token = GameToken(token, verify=False)
+            self.token = str(token)
+        except Exception as e:
+            raise CustomGalaxsysException(
+                detail=f"Session not found", error_code=2
+            ) from None
+        if ignore_expiry:
+            return True
+        try:
+            token.check_exp()
+        except Exception as e:
+            raise CustomGalaxsysException(
+                detail=f"Session expired", error_code=3
+            ) from None
+        return True
 
     def validate(self, attrs):
         self.missing_params_validator(attrs)
@@ -52,7 +86,7 @@ class RefreshTokenSerializer(DataValidator, serializers.Serializer):
             token.set_exp(from_time=datetime.now(), lifetime=timedelta(seconds=0))
         except Exception:
             raise CustomGalaxsysException(
-                detail="Session not found", error_code=2
+                detail="Session not found", error_code=2, items=None
             )
 
     def reissue_token(self, attrs):
