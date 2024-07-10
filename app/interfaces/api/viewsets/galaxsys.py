@@ -188,43 +188,8 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(data=request.data, context={})
         serializer.is_valid(raise_exception=True)
 
-        all_or_none = serializer.validated_data.get("all_or_none")
         response = []
         extras = {}
-        # if all_or_none:
-        #     """
-        #      all or none is true:
-        #         if one of the items is duplicate, the remaining
-        #         transactions of the array are processed,
-        #         save all the transactions including the duplicates
-        #         and return them in the response.
-        #         If one of the transactions fails, all the transactions
-        #         fail, return a response with timestamp, signature
-        #         error code and items = NULL
-        #     """
-        #     try:
-        #         GalaxsysItemsRepository.create_all_or_none_items(
-        #             response=response, items=serializer.validated_data["items"], extras=extras
-        #         )
-        #
-        #     except Exception as e:
-        #         logging.exception(e)
-        #     if response and response[0] == "NULL":
-        #         response = None
-        #
-        # else:
-        #     """
-        #     all or none is false:
-        #         if one of the items is duplicate, process all the others and fetch
-        #         the the duplicate but with error 8
-        #     """
-        #     try:
-        #         GalaxsysItemsRepository.create_bet_items(
-        #             response=response, items=serializer.validated_data["items"], extras=extras
-        #         )
-        #     except Exception as e:
-        #         logger.exception(e)
-
         serializer.process(response)
 
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")

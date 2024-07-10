@@ -84,7 +84,7 @@ class CustomGalaxsysException(APIException):
     status_code = 200
     default_error_code = 999
 
-    def __init__(self, detail=None, error_code=None, items=None):
+    def __init__(self, detail=None, error_code=None, items=None, extras=None):
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
         self.detail = {
@@ -96,6 +96,8 @@ class CustomGalaxsysException(APIException):
             self.detail["errorCode"] = error_code
         if items is not None:
             self.detail["items"] = items
+        if extras is not None:
+            self.detail.update(extras)
 
 
 class DataValidator(serializers.Serializer, UserBalanceInRequest):
@@ -125,6 +127,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
                     "errorCode": 11,
                 }
             )
+            return
         return game_id
 
     def missing_params_validator(self, attrs):
@@ -228,42 +231,3 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
             if camel_case in data:
                 data[snake_case] = data.pop(camel_case)
         return super().to_internal_value(data)
-
-
-class AuthSerializer(DataValidator, serializers.Serializer):
-    token = serializers.CharField(required=False)
-    required_attrs = ["operator_id", "timestamp", "signature", "token"]
-
-    def validate(self, attrs):
-        self.missing_params_validator(attrs)
-        self.validate_serializer_token(attrs["token"])
-        self.validate_serializer_operator_id(attrs["operator_id"])
-        self.signature_validator(
-            operator_id=attrs["operator_id"],
-            signature=attrs["signature"],
-            timestamp=attrs["timestamp"],
-        )
-
-        return attrs
-
-
-class GetBalanceSerializer(DataValidator, serializers.Serializer):
-    token = serializers.CharField(required=False)
-    player_id = serializers.CharField(required=False)
-    currency_id = serializers.CharField(required=False)
-    required_attrs = ["operator_id", "timestamp", "signature", "token", "player_id", "currency_id"]
-
-    def validate(self, attrs):
-        self.missing_params_validator(attrs)
-        self.validate_serializer_token(attrs["token"])
-        self.validate_serializer_operator_id(attrs["operator_id"])
-        self.signature_validator(
-            operator_id=attrs["operator_id"],
-            signature=attrs["signature"],
-            timestamp=attrs["timestamp"],
-        )
-
-        return attrs
-
-
-

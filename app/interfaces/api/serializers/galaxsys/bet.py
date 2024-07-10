@@ -119,8 +119,20 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
     def process(self, response):
         for item in self.validated_data["items"]:
             try:
+
                 self.token = item.get("token")
                 round_id = item.get("round_id")
+                ignore_expiry = item.get("ignore_expiry")
+                if not ignore_expiry:
+                    try:
+                        self.token.check_exp()
+                    except Exception as e:
+                        response.append({
+                            "externalTxId": "", "balance": self.player_balance,
+                            "info": 11, "errorCode": 3, "metadata": ""
+                        })
+                        continue
+
                 game_id = self.validate_bet_game_id(item=item, response=response)
                 if not game_id:
                     continue
@@ -155,6 +167,7 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                                                            user=self.user)
             except Exception as e:
                 msg = f"***** Error processing bet transaction: {e}"
+                print(msg)
                 LOGGER.exception(msg)
                 match str(e):
                     case "Insufficient funds":

@@ -73,7 +73,8 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
             try:
                 self.set_user_from_item(item)
                 game_id = item.get("game_id")
-                if game_id:
+                player_id = item.get("player_id")
+                if game_id is not None:
                     game_id = self.validate_bet_game_id(item=item, response=response)
                     if not game_id:
                         continue
@@ -105,6 +106,8 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                             }
                         )
                         continue
+                    if game_id is None:
+                        item["game_id"] = exists.game_id
                     win_exists = GalaxsysItemsRepository.get_win_with_bet_tx_id(bet_tx_id=bet_tx_id)
                     if win_exists:
                         response.append(
@@ -142,13 +145,16 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                         })
                         continue
 
-                if not round_id and not bet_tx_id:
+                if not round_id and not player_id:
                     # did not pass round_id or bet_tx_id
+                    self.user = exists.player.id
+
                     ...
-                else:
-                    # save win to db
-                    GalaxsysItemsRepository.save_win_to_db(item=item, response=response, user=self.user)
+                # else:
+                # save win to db
+                GalaxsysItemsRepository.save_win_to_db(item=item, response=response, user=self.user)
 
             except Exception as e:
-                msg = f"Error processing win transaction: {e}"
+                msg = f"***** Error processing win transaction: {e}"
+                print(msg)
                 LOGGER.exception(msg)

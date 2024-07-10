@@ -53,7 +53,7 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                 if exists:
                     response.append(
                         {
-                            "externalTxId": tx_id,
+                            "externalTxId": exists.id,
                             "balance": self.player_balance,
                             "info": 11,
                             "errorCode": 8,
@@ -69,7 +69,7 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                         if not original:
                             response.append(
                                 {
-                                    "externalTxId": tx_id,
+                                    "externalTxId": "",
                                     "balance": self.player_balance,
                                     "info": 11,
                                     "errorCode": 7,
@@ -149,7 +149,7 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                     if not round_exists:
                         response.append(
                             {
-                                "externalTxId": tx_id,
+                                "externalTxId": "",
                                 "balance": self.player_balance,
                                 "info": 11,
                                 "errorCode": 7,

@@ -1,34 +1,20 @@
-from datetime import UTC
-from datetime import datetime
-
 from rest_framework import serializers
-from rest_framework import status
 
-from .signatures import ToKenSignature
+from app.interfaces.api.serializers.galaxsys.serializer import DataValidator
 
 
-def authenticate(request_data, serializer_class, user, token):
-    try:
-        serializer = serializer_class(data=request_data)
-        serializer.is_valid(raise_exception=True)
-        validated_data = serializer.validated_data
+class AuthSerializer(DataValidator, serializers.Serializer):
+    token = serializers.CharField(required=False)
+    required_attrs = ["operator_id", "timestamp", "signature", "token"]
 
-        operator_id = validated_data["operator_id"]
-        secret_key = validated_data["secret_key"]
-        timestamp = datetime.now(UTC).isoformat()
+    def validate(self, attrs):
+        self.missing_params_validator(attrs)
+        self.validate_serializer_token(attrs["token"])
+        self.validate_serializer_operator_id(attrs["operator_id"])
+        self.signature_validator(
+            operator_id=attrs["operator_id"],
+            signature=attrs["signature"],
+            timestamp=attrs["timestamp"],
+        )
 
-        token_signature = ToKenSignature()
-        message = f"{timestamp}{operator_id}"
-        signature = token_signature.generate_signature(message, secret_key)
-
-        response_data = {
-            "operatorId": operator_id,
-            "timestamp": timestamp,
-            "signature": signature,
-            "token": token,
-            "errorCode": 1,
-            "playerId": user.id,
-        }
-        return response_data, status.HTTP_200_OK  # noqa: TRY300
-    except serializers.ValidationError as e:
-        return e.detail, status.HTTP_400_BAD_REQUEST
+        return attrs
