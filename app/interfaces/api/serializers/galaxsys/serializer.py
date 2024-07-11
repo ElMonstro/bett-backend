@@ -54,7 +54,7 @@ class UserBalanceInRequest:
         except Exception as e:
             raise CustomGalaxsysException(
                 detail=f"Wrong Player Id", error_code=1, items=[{
-                    "externalTxId": "", "balance": Decimal(100.1000).quantize(Decimal("0.0000")),
+                    "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 4, "metadata": ""
                 }]
             ) from None
