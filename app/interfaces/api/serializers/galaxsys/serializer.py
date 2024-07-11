@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.utils import timezone
 
@@ -52,7 +54,7 @@ class UserBalanceInRequest:
         except Exception as e:
             raise CustomGalaxsysException(
                 detail=f"Wrong Player Id", error_code=1, items=[{
-                    "externalTxId": "", "balance": 0.0,
+                    "externalTxId": "", "balance": Decimal(100.1000).quantize(Decimal("0.0000")),
                     "info": 11, "errorCode": 4, "metadata": ""
                 }]
             ) from None
@@ -184,11 +186,14 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
                     "info": 11, "errorCode": 2, "metadata": ""
                 }]
             ) from None
-        if ignore_expiry:
-            return True
+
         try:
             token.check_exp()
         except Exception as e:
+            if ignore_expiry:
+                user_id = token.get("user_id")
+                self.user = user_id
+                return True
             raise CustomGalaxsysException(
                 detail=f"Session expired", error_code=3,
                 items=[{
