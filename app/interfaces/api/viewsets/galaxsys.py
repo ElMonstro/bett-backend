@@ -10,6 +10,7 @@ Actions:
 """
 
 import logging
+import re
 from decimal import Decimal
 
 from django.utils import timezone
@@ -18,6 +19,7 @@ from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.renderers import JSONRenderer
 
 from app.application.repository import UserRepository
 from app.application.repository import WalletRepository
@@ -32,7 +34,41 @@ from app.interfaces.api.serializers.galaxsys.signatures import Signature
 logger = logging.getLogger(__name__)
 
 
+class CustomBalanceJSONRenderer(JSONRenderer):
+    def replace_match(self, match):
+        value = match.group(1)
+        quantized_value = Decimal(value).quantize(Decimal("0.0000"))
+        return f'"balance":{quantized_value}'
+
+    def render(self, data, accepted_media_type=None, renderer_context=None):
+        has_trailing_zeroes = False
+        if isinstance(data, dict):
+            for key, value in data.items():
+                if key == "balance" and (isinstance(value, Decimal) or isinstance(value, float)):
+                    data[key] = Decimal(value).quantize(Decimal("0.0000"))
+                    if str(data[key])[-1] == "0":
+                        has_trailing_zeroes = True
+                if key == "items" and isinstance(value, list):
+                    for item in value:
+                        balance = item["balance"]
+                        if "balance" in item and (isinstance(item["balance"], Decimal) or isinstance(item["balance"], float)):
+                            item["balance"] = Decimal(item["balance"]).quantize(Decimal("0.0000"))
+                            if str(item["balance"])[-1] == "0":
+                                has_trailing_zeroes = True
+
+        processed_by_super = super().render(data, accepted_media_type, renderer_context)
+        if has_trailing_zeroes:
+            rendered_str = processed_by_super.decode('utf-8')
+            pattern = re.compile(r'"balance":(\d+(\.\d+)?)')
+            result_string = re.sub(pattern, self.replace_match, rendered_str)
+            encoded_result_string = result_string.encode('utf-8')
+            return encoded_result_string
+
+        return processed_by_super
+
+
 class GalaxyViewSet(viewsets.GenericViewSet):
+    renderer_classes = [CustomBalanceJSONRenderer]
 
     @classmethod
     def validate_signature(cls, operator_id, timestamp, signature):

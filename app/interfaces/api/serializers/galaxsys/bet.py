@@ -1,3 +1,5 @@
+from datetime import timedelta, datetime
+
 from rest_framework import serializers
 
 from app.application.repository import RoundsRepository
@@ -46,8 +48,12 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
     def set_player_from_id(self, player_id):
         self.user = player_id
 
-    def validate_serializer_operation_type(self, operation_type):
-        if BET_OPERATION_TYPES.get(operation_type) is None:
+    def validate_serializer_operation_type(self, operation_type, change_balance):
+        if BET_OPERATION_TYPES.get(str(operation_type)) is None:
+            raise galaxsys_serializers.CustomGalaxsysException(
+                detail="Incorrect Operation Type", error_code=19
+            )
+        if operation_type == 1 and not change_balance:
             raise galaxsys_serializers.CustomGalaxsysException(
                 detail="Incorrect Operation Type", error_code=19
             )
@@ -57,7 +63,7 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
             if str(self.context["token_users"][token].id) != player_id:
                 raise galaxsys_serializers.CustomGalaxsysException(
                     detail="Wrong Player Id", error_code=4, items=[{
-                        "externalTxId": "", "balance": self.player_balance,
+                        "externalTxId": "", "balance": 0.0,
                         "info": 11, "errorCode": 4, "metadata": ""
                     }]
                 )
@@ -74,6 +80,7 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
         self.set_player_from_id(attrs["player_id"])
         self.validate_serializer_token(attrs["token"], ignore_expiry=attrs["ignore_expiry"])
         self.currency_validator(attrs["currency_id"], "KES")
+        self.validate_serializer_operation_type(attrs["operation_type"], attrs["change_balance"])
 
         return attrs
 
@@ -119,13 +126,13 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
     def process(self, response):
         for item in self.validated_data["items"]:
             try:
-
                 self.token = item.get("token")
                 round_id = item.get("round_id")
                 ignore_expiry = item.get("ignore_expiry")
                 if not ignore_expiry:
                     try:
                         self.token.check_exp()
+                        self.token.set_exp(from_time=datetime.now(), lifetime=timedelta(minutes=30))
                     except Exception as e:
                         response.append({
                             "externalTxId": "", "balance": self.player_balance,
@@ -167,7 +174,6 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                                                            user=self.user)
             except Exception as e:
                 msg = f"***** Error processing bet transaction: {e}"
-                print(msg)
                 LOGGER.exception(msg)
                 match str(e):
                     case "Insufficient funds":

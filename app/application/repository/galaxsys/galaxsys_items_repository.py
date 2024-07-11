@@ -407,7 +407,11 @@ class GalaxsysItemsRepository(IRepository):
                 game_id=str(item["game_id"]),
                 provider="galaxsys",
             )
-            balance, _ = WalletRepository.debit(user, item["bet_amount"])
+            change_balance = item.get("change_balance")
+            if change_balance is not None and change_balance:
+                balance, _ = WalletRepository.debit(user, item["bet_amount"])
+            else:
+                balance, _ = WalletRepository.get_wallet_info(user=user)
             # rolled back
             item["balance"] = balance
             item["player_id"] = user.id
@@ -443,7 +447,6 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
-            print(f"***** Error saving bet to db: {e}")
             LOGGER.exception(e)
             transaction.savepoint_rollback(savepoint)
             raise e
@@ -494,7 +497,8 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
-            print(f"***** Error saving win to db: {e}")
+            msg = f"***** Error saving win to db: {e}"
+            LOGGER.exception(msg)
             transaction.savepoint_rollback(savepoint)
             raise
         else:
