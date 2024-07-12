@@ -51,11 +51,17 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
     def validate_serializer_operation_type(self, operation_type, change_balance):
         if BET_OPERATION_TYPES.get(str(operation_type)) is None:
             raise galaxsys_serializers.CustomGalaxsysException(
-                detail="Incorrect Operation Type", error_code=19
+                detail="Incorrect Operation Type", error_code=1, items=[{
+                    "externalTxId": "", "balance": 0.0,
+                    "info": 11, "errorCode": 19, "metadata": ""
+                }]
             )
         if operation_type == 1 and not change_balance:
             raise galaxsys_serializers.CustomGalaxsysException(
-                detail="Incorrect Operation Type", error_code=19
+                detail="Incorrect Operation Type", error_code=1, items=[{
+                    "externalTxId": "", "balance": 0.0,
+                    "info": 11, "errorCode": 19, "metadata": ""
+                }]
             )
 
     def validate_player_from_token(self, token, player_id):
