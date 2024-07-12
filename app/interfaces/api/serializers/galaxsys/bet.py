@@ -52,14 +52,14 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
         if BET_OPERATION_TYPES.get(str(operation_type)) is None:
             raise galaxsys_serializers.CustomGalaxsysException(
                 detail="Incorrect Operation Type", error_code=1, items=[{
-                    "externalTxId": "", "balance": 0.0,
+                    "externalTxId": "", "balance": self.player_balance,
                     "info": 11, "errorCode": 19, "metadata": ""
                 }]
             )
         if operation_type == 1 and not change_balance:
             raise galaxsys_serializers.CustomGalaxsysException(
                 detail="Incorrect Operation Type", error_code=1, items=[{
-                    "externalTxId": "", "balance": 0.0,
+                    "externalTxId": "", "balance": self.player_balance,
                     "info": 11, "errorCode": 19, "metadata": ""
                 }]
             )
