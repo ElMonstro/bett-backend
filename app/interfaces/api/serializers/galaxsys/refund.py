@@ -139,7 +139,7 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                                     "errorCode": 999,
                                     "metadata": "",
                                 })
-                            msg = f"***** Error rolling back bet: {e}"
+                            msg = f"Error rolling back bet: {e}"
                             LOGGER.exception(msg)
                             continue
 

@@ -135,6 +135,9 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                                 }
                             )
                             continue
+                        first = GalaxsysItemsRepository.get_first_by_round_id(round_id)
+                        if not bet_tx_id:
+                            item["bet_tx_id"] = first.tx_id
                     else:
                         response.append({
                             "externalTxId": item["tx_id"],
@@ -155,6 +158,6 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                 GalaxsysItemsRepository.save_win_to_db(item=item, response=response, user=self.user)
 
             except Exception as e:
-                msg = f"***** Error processing win transaction: {e}"
+                msg = f"Error processing win transaction: {e}"
                 print(msg)
                 LOGGER.exception(msg)

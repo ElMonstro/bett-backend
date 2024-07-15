@@ -112,11 +112,11 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
         try:
             self.user = item.get("player_id")
         except Exception as e:
-            LOGGER.exception(f"***** Error setting user from item: {e}")
+            LOGGER.exception(f"Error setting user from item: {e}")
             try:
                 self.token = item.get("token")
             except Exception as e:
-                LOGGER.exception(f"***** Error setting token from item: {e}")
+                LOGGER.exception(f"Error setting token from item: {e}")
 
     def validate(self, attrs):
         self.missing_params_validator(attrs)
@@ -179,7 +179,7 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                     GalaxsysItemsRepository.save_bet_to_db(item=item, response=response,
                                                            user=self.user)
             except Exception as e:
-                msg = f"***** Error processing bet transaction: {e}"
+                msg = f"Error processing bet transaction: {e}"
                 LOGGER.exception(msg)
                 match str(e):
                     case "Insufficient funds":
