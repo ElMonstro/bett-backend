@@ -47,20 +47,35 @@ class STPTransactionRepository(IRepository):
                 occurred_at=timezone.now(),
                 **kwargs,
             )
-            RoundsRepository.create_round(
-                user=user,
-                provider_round_id=kwargs.get("transaction_id"),
-                win_amount=win_amount / 100 if win_amount else None,
-                bet_amount=bet_amount / 100 if bet_amount else None,
-                game_id=kwargs.get("game_id"),
-                provider="stp",
-                # round_type=(
-                #     choices.RoundTypes.BET
-                #     if transaction_type == STPTransactionTypes.DEBIT.value
-                #     else choices.RoundTypes.WIN
-                # ),
-                occurred_at=timezone.now(),
-            )
+
+            if transaction_type == STPTransactionTypes.CREDIT.value:
+                # is a win transaction, fetch the round in rounds table and associate it
+                # With this win.
+                # round = RoundsRepository.
+                bet_round = RoundsRepository.get_by_provider_round_id(kwargs.get("game_play_id"))
+                if bet_round:
+                    bet_round.win_amount = win_amount / 100
+                    bet_round.save()
+                else:
+                    msg = f" STP bet Round with provider_round_id {kwargs.get('game_play_id')} not found"
+                    LOGGER.exception(msg)
+            elif transaction_type == STPTransactionTypes.DEBIT.value:
+                # is a bet transaction, create a new bet round in rounds table
+                RoundsRepository.create_round(
+                    user=user,
+                    provider_round_id=kwargs.get("game_play_id"),
+                    win_amount=win_amount / 100 if win_amount else None,
+                    bet_amount=bet_amount / 100 if bet_amount else None,
+                    game_id=kwargs.get("game_id"),
+                    provider="stp",
+                    # round_type=(
+                    #     choices.RoundTypes.BET
+                    #     if transaction_type == STPTransactionTypes.DEBIT.value
+                    #     else choices.RoundTypes.WIN
+                    # ),
+                    occurred_at=timezone.now(),
+                )
+                LOGGER.info(f"***** Created new bet round with provider round id: {kwargs.get('game_play_id')}")
 
         except IntegrityError as e:
             msg = "duplicate transaction id"
@@ -80,6 +95,7 @@ class STPTransactionRepository(IRepository):
             transaction = (
                 cls.model.objects.select_for_update().filter(transaction_id=transaction_id).get()
             )
+            associated_round = RoundsRepository.get_by_provider_round_id(transaction.game_play_id)
             if transaction.account_id != user.id:
                 msg = "Invalid transaction id"
                 raise ValueError(msg)
@@ -90,6 +106,8 @@ class STPTransactionRepository(IRepository):
                 balance, updated_at = WalletRepository.credit(
                     user, (transaction.stake_amount / 100)
                 )
+                associated_round.refund_amount = transaction.stake_amount / 100
+                associated_round.save()
                 transaction.reverted = True
                 transaction.save()
                 transaction.refresh_from_db()

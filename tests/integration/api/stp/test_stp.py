@@ -1,7 +1,8 @@
 from django.utils import timezone
 
 from rest_framework import status
-from app.application.repository import UserRepository
+from app.application.repository import UserRepository, RoundsRepository
+from app.application.repository.stp.stptransactions import STPTransactionRepository
 from app.data.models import ApiKey, UserWallet
 from app.application.utils.tokens import TransientToken
 from app.interfaces.api.viewsets import stp as stp_viewsets
@@ -98,7 +99,8 @@ class TestSTP(AbstractAPITestCase):
         assert (response.data['balance']['amount'] == int(self.user_wallet.balance * 100)
                 - self.payload_debit['stake']['amount'])
         self.user_wallet.refresh_from_db()
-        assert float(self.user_wallet.balance) == float(self.initial_balance - (self.payload_debit['stake']['amount'] / 100))
+        assert float(self.user_wallet.balance) == float(
+            self.initial_balance - (self.payload_debit['stake']['amount'] / 100))
 
     def test_can_credit(self):
         url = f"/stp/wallet/{self.user.id}/credit"
@@ -120,7 +122,8 @@ class TestSTP(AbstractAPITestCase):
                                                          game_kind=self.payload_debit['gameKind'],
                                                          game_variant=self.payload_debit['gameVariant'],
                                                          game_play_id=self.payload_debit['gamePlayId'],
-                                                         transaction_type=self.payload_debit['transactionType'], )
+                                                         transaction_type=self.payload_debit['transactionType'],
+                                                         )
         url = f"/stp/wallet/{self.user.id}/{self.transaction.transaction_id}"
         self.view = stp_viewsets.STPWallet()
         response = self.client.get(url)
@@ -128,22 +131,30 @@ class TestSTP(AbstractAPITestCase):
         assert response.status_code == status.HTTP_200_OK
 
     def test_can_revert_stp_transaction(self):
+        self.client.force_authenticate(user=self.user)
         self.transaction = STPTransaction.objects.create(balance=1200, account_id=self.user.id,
                                                          occurred_at=timezone.now(),
-                                                         stake_amount=self.payload_debit['stake']['amount'],
                                                          transaction_id=self.payload_debit['transactionId'],
                                                          game_id=self.payload_debit['gameId'],
                                                          game_kind=self.payload_debit['gameKind'],
                                                          game_variant=self.payload_debit['gameVariant'],
                                                          game_play_id=self.payload_debit['gamePlayId'],
-                                                         transaction_type=self.payload_debit['transactionType'])
-        assert self.transaction.stake_amount == 100
+                                                         transaction_type=self.payload_debit['transactionType'],
+                                                         stake_amount=self.payload_debit['stake']['amount'])
+        transaction_round = RoundsRepository.create_round(user=self.user,
+                                                          provider_round_id=self.transaction.game_play_id,
+                                                          bet_amount=self.payload_debit.get("stake").get(
+                                                              "amount") / 100,
+                                                          win_amount=None, game_id=self.payload_debit.get("gameId"),
+                                                          provider="stp")
         url = f"/stp/wallet/{self.user.id}/{self.transaction.transaction_id}"
         self.view = stp_viewsets.STPWallet()
         response = self.client.delete(url)
         self.transaction.refresh_from_db()
+        transaction_round.refresh_from_db()
         assert response.status_code == status.HTTP_200_OK
-        assert self.transaction.reverted == True
+        assert self.transaction.reverted is True
+        assert transaction_round.refund_amount == self.payload_debit.get("stake").get("amount") / 100
 
     def test_cannot_access_stp_endpoints_without_whitelisted_ip(self):
         self.headers['REMOTE_ADDR'] = "420.69"
