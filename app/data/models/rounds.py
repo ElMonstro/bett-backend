@@ -20,5 +20,5 @@ class Round(BaseModel):
     game_id = models.CharField(max_length=255)
     txid_rounds = models.TextField(null=True, blank=True)  # noqa: DJ001
     provider = models.CharField(max_length=255)
-    #round_type = models.CharField(max_length=10, choices=choices.RoundTypes)
-    #refund_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # round_type = models.CharField(max_length=10, choices=choices.RoundTypes)
+    refund_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, default=0)

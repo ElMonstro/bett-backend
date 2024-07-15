@@ -90,6 +90,13 @@ class RoundsRepository(IRepository):
         return result
 
     @classmethod
+    def get_by_provider_round_id(cls, provider_round_id):
+        """
+        Get round by provider_round_id.
+        """
+        return cls.queryset().filter(provider_round_id=provider_round_id).first()
+
+    @classmethod
     def _get_round_result(cls, round):  # noqa: A002
         if round.round_type == "BET" and round.bet_amount is not None:
             return (round.bet_amount, "BET")
