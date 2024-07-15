@@ -283,13 +283,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         response = []
         serializer.process(response)
-        # try:
-        #     GalaxsysItemsRepository.create_win_items(
-        #         response=response, items=serializer.validated_data["items"]
-        #     )
-        # except Exception as e:
-        #     logger.exception(e)
-
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
         return GalaxyViewSet.standard_response(
@@ -319,18 +312,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
 
     @action(
         detail=False,
-        permission_classes=[rest_permissions.AllowAny],
-    )
-    def ping(self, request):
-        return Response(
-            {
-                "message": "pong",
-            },
-            status=status.HTTP_200_OK,
-        )
-
-    @action(
-        detail=False,
         methods=["post"],
         permission_classes=[rest_permissions.AllowAny],
         serializer_class=galaxsys_serializers.RefundTransactionSerializer,
@@ -342,22 +323,6 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         response = []
         serializer.process(response)
-
-        # all_or_none = serializer.validated_data.get("all_or_none")
-        # if all_or_none:
-        #     """
-        #     """
-        #     try:
-        #         GalaxsysItemsRepository.refund_all_or_none_items(
-        #             response, serializer.validated_data["items"]
-        #         )
-        #     except Exception as e:
-        #         logger.exception(e)
-        # else:
-        #     try:
-        #         GalaxsysItemsRepository.refund_items(response, serializer.validated_data["items"])
-        #     except Exception as e:
-        #         logger.exception(e)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
 

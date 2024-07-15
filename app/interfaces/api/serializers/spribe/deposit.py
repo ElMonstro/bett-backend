@@ -4,6 +4,7 @@ from rest_framework import status
 from app.application.repository import RoundsRepository
 from app.application.repository import WalletRepository
 from app.data import choices
+from app.interfaces.api.serializers import exceptions as custom_exception
 from app.interfaces.api.serializers.spribe.withdraw import Withdraw
 
 
@@ -34,16 +35,13 @@ class Deposit(Withdraw):
             None: Nonetype
         """
         amount = (
-            self.request_data.get("amount") / 1000
+                self.request_data.get("amount") / 1000
         )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
-        spribe_round = RoundsRepository.create_round(
-            user=self.player,
-            win_amount=amount,
-            provider_round_id=self.request_data.get("provider_tx_id"),
-            provider=self.request_data.get("provider"),
-            game_id=self.request_data.get("game"),
-            round_type=choices.RoundTypes.WIN,
-        )
+
+        deposit_round = RoundsRepository.get_by_provider_round_id(self.request_data.get("withdraw_provider_tx_id"))
+        deposit_round.win_amount = amount
+        deposit_round.save()
+
         current_balance = self.player_balance()
         new_balance, updated_at = WalletRepository.credit(user=self.player, amount=amount)
 
@@ -51,9 +49,9 @@ class Deposit(Withdraw):
             {
                 "data": {
                     "user_id": self.player.id,
-                    "operator_tx_id": spribe_round.id,
-                    "provider": spribe_round.provider,
-                    "provider_tx_id": spribe_round.provider_round_id,
+                    "operator_tx_id": deposit_round.id,
+                    "provider": deposit_round.provider,
+                    "provider_tx_id": deposit_round.provider_round_id,
                     "old_balance": current_balance,
                     "new_balance": int(new_balance * 1000),
                     "currency": self.player.currency,

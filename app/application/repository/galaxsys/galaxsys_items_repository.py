@@ -83,6 +83,13 @@ class GalaxsysItemsRepository(IRepository):
             raise
 
     @classmethod
+    def get_first_by_round_id(cls, round_id):
+        """
+        get the first item by round_id
+        """
+        return cls.model.objects.filter(round_id=round_id).first()
+
+    @classmethod
     def get_win_with_bet_tx_id(cls, bet_tx_id):
         return cls.model.objects.filter(original_tx_id=bet_tx_id).first()
 
@@ -460,17 +467,23 @@ class GalaxsysItemsRepository(IRepository):
         original_tx_id = item.get("bet_tx_id")
         try:
             game_id = item.get("game_id")
-            RoundsRepository.create_round(
-                user=user,
-                provider_round_id=item["tx_id"],
-                win_amount=item["win_amount"],
-                # TODO create a converter for game_id to meaningful game name
-                game_id=game_id,
-                provider="galaxsys",
-                # round_type=choices.RoundTypes.WIN,
-            )
-            balance, _ = WalletRepository.credit(user, item["win_amount"])
+            if original_tx_id:
+                associated_bet = RoundsRepository.get_by_provider_round_id(original_tx_id)
 
+                if associated_bet:
+                    associated_bet.win_amount = item["win_amount"]
+                    associated_bet.save()
+            else:
+                RoundsRepository.create_round(
+                    user=user,
+                    provider_round_id=item["tx_id"],
+                    win_amount=item["win_amount"],
+                    # TODO create a converter for game_id to meaningful game name
+                    game_id=game_id,
+                    provider="galaxsys",
+                    # round_type=choices.RoundTypes.WIN,
+                )
+            balance, _ = WalletRepository.credit(user, item["win_amount"])
             save_round = cls.model.objects.create(
                 balance=balance,
                 game_id=game_id,
@@ -497,7 +510,7 @@ class GalaxsysItemsRepository(IRepository):
                 }
             )
         except Exception as e:
-            msg = f"***** Error saving win to db: {e}"
+            msg = f"Error saving win to db: {e}"
             LOGGER.exception(msg)
             transaction.savepoint_rollback(savepoint)
             raise
