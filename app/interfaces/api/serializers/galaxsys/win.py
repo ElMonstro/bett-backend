@@ -112,7 +112,7 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                     if win_exists:
                         response.append(
                             {
-                                "externalTxId": win_exists.id,
+                                "externalTxId": win_exists.tx_id,
                                 "balance": self.player_balance,
                                 "info": 11,
                                 "errorCode": 8,

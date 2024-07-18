@@ -53,7 +53,7 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                 if exists:
                     response.append(
                         {
-                            "externalTxId": exists.id,
+                            "externalTxId": exists.tx_id,
                             "balance": self.player_balance,
                             "info": 11,
                             "errorCode": 8,
