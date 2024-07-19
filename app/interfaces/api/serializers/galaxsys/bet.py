@@ -168,7 +168,7 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                 if bet_exists:
                     response.append(
                         {
-                            "externalTxId": bet_exists.id,
+                            "externalTxId": bet_exists.tx_id,
                             "balance": self.player_balance,
                             "metadata": "",
                             "info": item["info"],

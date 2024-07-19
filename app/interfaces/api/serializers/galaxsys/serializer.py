@@ -143,7 +143,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
     def currency_validator(self, currency_id, user_currency_id):
         if currency_id != user_currency_id:
             raise CustomGalaxsysException(
-                detail="Wrong Currency Id", error_code=16, items=[{
+                detail="Wrong Currency Id", error_code=1, items=[{
                     "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 16, "metadata": ""
                 }]
@@ -180,7 +180,7 @@ class DataValidator(serializers.Serializer, UserBalanceInRequest):
             self.token = str(token)
         except Exception as e:
             raise CustomGalaxsysException(
-                detail=f"Session not found", error_code=2,
+                detail=f"Session not found", error_code=1,
                 items=[{
                     "externalTxId": "", "balance": 0.0,
                     "info": 11, "errorCode": 2, "metadata": ""
