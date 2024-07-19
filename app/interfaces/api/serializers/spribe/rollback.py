@@ -53,7 +53,6 @@ class RollBack(Withdraw):
             provider_round_id=self.request_data.get("provider_tx_id"),
             provider=self.request_data.get("provider"),
             game_id=self.request_data.get("game"),
-            round_type=choices.RoundTypes.ROLLBACK,
         )
         self.set_response_data(
             {
