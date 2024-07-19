@@ -123,7 +123,7 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                             GalaxsysItemsRepository.save_refund_to_db(item, self.user)
                             response.append(
                                 {
-                                    "externalTxId": original.tx_id,
+                                    "externalTxId": item.get("tx_id"),
                                     "balance": self.player_balance,
                                     "info": 11,
                                     "errorCode": 1,
