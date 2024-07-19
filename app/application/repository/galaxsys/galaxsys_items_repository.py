@@ -446,7 +446,7 @@ class GalaxsysItemsRepository(IRepository):
             )
             response.append(
                 {
-                    "externalTxId": save_round.id,
+                    "externalTxId": save_round.tx_id,
                     "balance": save_round.balance,
                     "metadata": save_round.metadata,
                     "info": save_round.info,
@@ -502,7 +502,7 @@ class GalaxsysItemsRepository(IRepository):
             )
             response.append(
                 {
-                    "externalTxId": save_round.id,
+                    "externalTxId": save_round.tx_id,
                     "balance": save_round.balance,
                     "metadata": save_round.metadata,
                     "info": save_round.info,
