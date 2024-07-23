@@ -4,6 +4,7 @@ from django.utils import timezone
 from app.application.repository.base import IRepository
 from app.application.repository.wallets import WalletRepository
 from app.application.tasks.sms import send_payment_success
+from app.application.repository.rounds import RoundsRepository
 from app.data.models import Transaction
 from app.data.models import UserWallet
 
@@ -51,10 +52,6 @@ class TransactionRepository(IRepository):
 
             is_first_transaction = cls.is_first_transaction(user)
 
-            # Determine if bonus should be applied
-            apply_bonus = is_first_transaction and amount >= threshold
-            bonus_amount = threshold if apply_bonus else 0
-
             transaction_obj = cls.model.objects.create(
                 amount=data["amount"],
                 phone_number=data["phone_number"],
@@ -75,9 +72,11 @@ class TransactionRepository(IRepository):
             message = f"Hi, Ksh {data['amount']} received, MPESA REF: {data['transaction_id']}."
             message += f" New ninibet balance is Ksh {wallet[0]}."
 
-            if apply_bonus:
-                WalletRepository.add_bonus_balance(user, bonus_amount)
-                message += f" Congratulations! You've received a Ksh {bonus_amount} Freebet/bonus!"
+
+            # Check eligibility for bonus, but don't award it yet
+            if is_first_transaction and amount >= threshold:
+                message += f" Play your first round to receive a Ksh {threshold} Freebet/bonus!"
+
             send_payment_success(data["phone_number"], message)
 
             return transaction_obj, wallet[0], wallet[1]
@@ -132,3 +131,20 @@ class TransactionRepository(IRepository):
         :return: Boolean indicating if it's the first round
         """
         return not cls.queryset().filter(created_by=user.pk).exists()
+
+
+    @classmethod
+    def is_first_transaction_amount_gte_20(cls, user):
+        """
+        Check if the user's first transaction amount is greater than or equal to 20.
+        :param user: User object
+        :return: Boolean indicating if the first transaction amount is >= 20
+        """
+        first_transaction = cls.queryset().filter(
+            created_by=user.pk).order_by("created_at"
+                                         ).first()
+        threshold = 20
+        if first_transaction:
+            return first_transaction.amount >= threshold
+        return False
+
