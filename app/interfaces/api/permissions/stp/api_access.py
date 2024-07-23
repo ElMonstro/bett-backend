@@ -65,8 +65,6 @@ class IsProvidedWithValidAPIKey(authentication.BaseAuthentication):
                     LOGGER.info(msg)
                 if api_key_obj.active:
                     return
-                msg = f"returning invalid stp api key response: api key not active"
-                LOGGER.info(msg)
                 raise AuthenticationFailed(self.message)
             except ValueError as e:
                 raise AuthenticationFailed(self.message) from e
