@@ -34,14 +34,15 @@ class TransactionRepository(IRepository):
         :param user: User object
         :return: Transaction object
         """
-        if not data.get("amount") or float(data["amount"]) <= 0:
-            msg = "Credit amount must be greater than 0"
+        if not data.get("amount"):
+            msg = "Credit amount is missing"
             raise ValueError(msg)
+
         try:
             amount = float(data["amount"])
-        except ValueError as exc:
+        except ValueError:
             msg = "Credit amount must be a valid number"
-            raise ValueError(msg) from exc
+            raise ValueError(msg)
 
         if amount <= 0:
             msg = "Credit amount must be greater than 0"
@@ -51,9 +52,6 @@ class TransactionRepository(IRepository):
             threshold = 20
 
             is_first_transaction = cls.is_first_transaction(user)
-
-            # Determine if bonus should be applied
-            apply_bonus = is_first_transaction and amount >= threshold
 
             transaction_obj = cls.model.objects.create(
                 amount=data["amount"],
@@ -75,9 +73,11 @@ class TransactionRepository(IRepository):
             message = f"Hi, Ksh {data['amount']} received, MPESA REF: {data['transaction_id']}."
             message += f" New ninibet balance is Ksh {wallet[0]}."
 
+
             # Check eligibility for bonus, but don't award it yet
             if is_first_transaction and amount >= threshold:
                 message += f" Play your first round to receive a Ksh {threshold} Freebet/bonus!"
+
             send_payment_success(data["phone_number"], message)
 
             return transaction_obj, wallet[0], wallet[1]
@@ -133,6 +133,7 @@ class TransactionRepository(IRepository):
         """
         return not cls.queryset().filter(created_by=user.pk).exists()
 
+
     @classmethod
     def is_first_transaction_amount_gte_20(cls, user):
         """
@@ -147,3 +148,4 @@ class TransactionRepository(IRepository):
         if first_transaction:
             return first_transaction.amount >= threshold
         return False
+

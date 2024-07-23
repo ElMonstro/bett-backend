@@ -50,16 +50,24 @@ class Stp(viewsets.GenericViewSet):
         view function for getting player information based on token value passed
         in header
         """
+
         token = request.headers.get("x-stp-token")
         if not token:
+            msg = f"returning invalid stp token response"
+            LOGGER.info(msg)
             return Stp.invalid_token_response()
         cache_token = TransientToken.validate_and_refresh_token(token)
         if not cache_token:
+            msg = f"returning invalid stp token response"
+            LOGGER.info(msg)
             return Stp.invalid_token_response()
 
         account_id = TransientToken.get_user(cache_token)
         user = UserRepository.get_user_by_id(account_id)
         balance, updated_at = WalletRepository.get_wallet_info(user)
+
+        msg = f"returning stp player info: {user.name} with balance: {balance}"
+        LOGGER.info(msg)
         return Response(
             {
                 "accountId": f"{account_id}",
