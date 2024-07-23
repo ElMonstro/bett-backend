@@ -75,7 +75,9 @@ class STPTransactionRepository(IRepository):
                     # ),
                     occurred_at=timezone.now(),
                 )
-                LOGGER.info(f"***** Created new bet round with provider round id: {kwargs.get('game_play_id')}")
+                LOGGER.info(
+                    f"***** Created new bet round with provider round id: {kwargs.get('game_play_id')}"
+                )
 
         except IntegrityError as e:
             msg = "duplicate transaction id"

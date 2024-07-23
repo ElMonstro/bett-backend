@@ -36,8 +36,25 @@ class TransactionRepository(IRepository):
         if not data.get("amount") or float(data["amount"]) <= 0:
             msg = "Credit amount must be greater than 0"
             raise ValueError(msg)
+        try:
+            amount = float(data["amount"])
+        except ValueError as exc:
+            msg = "Credit amount must be a valid number"
+            raise ValueError(msg) from exc
+
+        if amount <= 0:
+            msg = "Credit amount must be greater than 0"
+            raise ValueError(msg)
 
         try:
+            threshold = 20
+
+            is_first_transaction = cls.is_first_transaction(user)
+
+            # Determine if bonus should be applied
+            apply_bonus = is_first_transaction and amount >= threshold
+            bonus_amount = threshold if apply_bonus else 0
+
             transaction_obj = cls.model.objects.create(
                 amount=data["amount"],
                 phone_number=data["phone_number"],
@@ -57,6 +74,10 @@ class TransactionRepository(IRepository):
             wallet = WalletRepository.credit(user, float(data["amount"]))
             message = f"Hi, Ksh {data['amount']} received, MPESA REF: {data['transaction_id']}."
             message += f" New ninibet balance is Ksh {wallet[0]}."
+
+            if apply_bonus:
+                WalletRepository.add_bonus_balance(user, bonus_amount)
+                message += f" Congratulations! You've received a Ksh {bonus_amount} Freebet/bonus!"
             send_payment_success(data["phone_number"], message)
 
             return transaction_obj, wallet[0], wallet[1]
@@ -102,3 +123,12 @@ class TransactionRepository(IRepository):
         except UserWallet.DoesNotExist as e:
             msg = "User wallet does not exist"
             raise ValueError(msg) from e
+
+    @classmethod
+    def is_first_transaction(cls, user):
+        """
+        Check if it's the first round for a user.
+        :param user: User object
+        :return: Boolean indicating if it's the first round
+        """
+        return not cls.queryset().filter(created_by=user.pk).exists()

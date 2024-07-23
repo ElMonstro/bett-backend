@@ -32,7 +32,6 @@ PROD_GAME_IDS = {
     "42202": "Hot Gear",
     "37236": "Lotto Boom",
     "41446": "Dr. Shocker",
-
 }
 STAGING_GAME_IDS = {
     "12034": "Cash Show",
@@ -68,5 +67,4 @@ STAGING_GAME_IDS = {
     "12293": "Hot Gear",
     "12282": "Lotto Boom",
     "12292": "Dr. Shocker",
-
 }

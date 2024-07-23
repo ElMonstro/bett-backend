@@ -51,17 +51,20 @@ class CustomBalanceJSONRenderer(JSONRenderer):
                 if key == "items" and isinstance(value, list):
                     for item in value:
                         balance = item["balance"]
-                        if "balance" in item and (isinstance(item["balance"], Decimal) or isinstance(item["balance"], float)):
+                        if "balance" in item and (
+                            isinstance(item["balance"], Decimal)
+                            or isinstance(item["balance"], float)
+                        ):
                             item["balance"] = Decimal(item["balance"]).quantize(Decimal("0.0000"))
                             if str(item["balance"])[-1] == "0":
                                 has_trailing_zeroes = True
 
         processed_by_super = super().render(data, accepted_media_type, renderer_context)
         if has_trailing_zeroes:
-            rendered_str = processed_by_super.decode('utf-8')
+            rendered_str = processed_by_super.decode("utf-8")
             pattern = re.compile(r'"balance":(\d+(\.\d+)?)')
             result_string = re.sub(pattern, self.replace_match, rendered_str)
-            encoded_result_string = result_string.encode('utf-8')
+            encoded_result_string = result_string.encode("utf-8")
             return encoded_result_string
 
         return processed_by_super
@@ -87,14 +90,10 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         """
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
-        return (Response(
-            {
-                "timestamp": timestamp,
-                "signature": signature,
-                "errorCode": 999
-            },
+        return Response(
+            {"timestamp": timestamp, "signature": signature, "errorCode": 999},
             status=status.HTTP_200_OK,
-        ))
+        )
 
     @classmethod
     def customizable_error_response(cls, error_code, detail):
@@ -109,7 +108,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 "signature": signature,
                 "errorCode": error_code,
                 "detail": detail,
-                "currencyId": "KES"
+                "currencyId": "KES",
             },
             status=status.HTTP_200_OK,
         )
@@ -139,9 +138,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         user_id = token.get("user_id")
         user = UserRepository.get_user_by_id(user_id)
         if not user:
-            return GalaxyViewSet.customizable_error_response(
-                error_code=2, detail="Wrong token"
-            )
+            return GalaxyViewSet.customizable_error_response(error_code=2, detail="Wrong token")
         balance, updated_at = WalletRepository.get_wallet_info(user)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -169,11 +166,9 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         detail=False,
         permission_classes=[rest_permissions.AllowAny],
         serializer_class=galaxsys_serializers.GetBalanceSerializer,
-
         url_path="getbalance",
     )
     def get_balance(self, request):
-
         """
         Handle POST requests to get player balance.
         Args:
@@ -189,14 +184,12 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         user = UserRepository.get_user_by_id(user_id)
         if str(user_id) != request.data["player_id"]:
             raise CustomGalaxsysException(
-                error_code=4, detail="Wrong Player Id", extras={
-                    "balance": 0.0, "currencyId": "KES"
-                }
+                error_code=4,
+                detail="Wrong Player Id",
+                extras={"balance": 0.0, "currencyId": "KES"},
             )
         if not serializer.currency_validator(request.data["currency_id"], user.currency):
-            GalaxyViewSet.customizable_error_response(
-                error_code=16, detail="Wrong Currency Id"
-            )
+            GalaxyViewSet.customizable_error_response(error_code=16, detail="Wrong Currency Id")
         balance, updated_at = WalletRepository.get_wallet_info(user)
         timestamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
         signature = Signature.generate_signature(operator_id=None, timestamp=timestamp)
@@ -248,7 +241,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
         methods=["post"],
         permission_classes=[rest_permissions.AllowAny],
         serializer_class=RefreshTokenSerializer,
-        url_path="refreshtoken"
+        url_path="refreshtoken",
     )
     def refresh_token(self, request):
         """
@@ -265,7 +258,7 @@ class GalaxyViewSet(viewsets.GenericViewSet):
                 "timestamp": timestamp,
                 "signature": signature,
                 "errorCode": 1,
-                "token": str(token)
+                "token": str(token),
             },
             status_code=status.HTTP_200_OK,
         )

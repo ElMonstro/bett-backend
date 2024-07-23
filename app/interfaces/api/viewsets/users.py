@@ -28,18 +28,21 @@ class LoginView(TokenObtainPairView):
             try:
                 user = UserRepository.get_user_by_phone_number(phone_number)
             except User.DoesNotExist:
-                return Response({"error": "No active account found"
-                                          " with the given credentials"},
-                                status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": "No active account found" " with the given credentials"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if user.check_password(serializer.initial_data.get("password")):
                 if not user.is_active:
-                    return Response({"error": "Account is not active"},
-                                    status=status.HTTP_403_FORBIDDEN)
+                    return Response(
+                        {"error": "Account is not active"}, status=status.HTTP_403_FORBIDDEN
+                    )
             else:
                 raise Exception("Incorrect Phone Number or Password")
         except Exception as e:
-            return Response({"error": "Incorrect Phone Number or Password"},
-                            status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Incorrect Phone Number or Password"}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         return super().post(request, *args, **kwargs)
 
@@ -162,6 +165,25 @@ class User(viewsets.ReadOnlyModelViewSet):
         return Response(
             {
                 "balance": balance,
+                "updated_at": updated_at,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @decorators.action(
+        detail=False,
+        methods=[HTTPMethod.GET],
+        permission_classes=[permissions.IsAuthenticated],
+    )
+    def bonus_balance(self, request):
+        """
+        Get user's account balance
+        """
+        user = request.user
+        bonus_balance, updated_at = repository.WalletRepository.get_wallet_bonus(user)
+        return Response(
+            {
+                "bonus_balance": bonus_balance,
                 "updated_at": updated_at,
             },
             status=status.HTTP_200_OK,

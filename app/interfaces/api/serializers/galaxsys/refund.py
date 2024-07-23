@@ -88,7 +88,9 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                                 }
                             )
                             continue
-                        associated_win = GalaxsysItemsRepository.get_win_with_bet_tx_id(bet_tx_id=original_tx_id)
+                        associated_win = GalaxsysItemsRepository.get_win_with_bet_tx_id(
+                            bet_tx_id=original_tx_id
+                        )
                         if associated_win:
                             response.append(
                                 {
@@ -138,7 +140,8 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                                     "info": 11,
                                     "errorCode": 999,
                                     "metadata": "",
-                                })
+                                }
+                            )
                             msg = f"Error rolling back bet: {e}"
                             LOGGER.exception(msg)
                             continue
@@ -181,19 +184,22 @@ class RefundTransactionSerializer(DataValidator, serializers.Serializer):
                             )
                             continue
                         # refund the round
-                        round_transactions = GalaxsysItemsRepository.get_round_items(player_id=player_id,
-                                                                                     round_id=round_id)
+                        round_transactions = GalaxsysItemsRepository.get_round_items(
+                            player_id=player_id, round_id=round_id
+                        )
                         try:
                             GalaxsysItemsRepository.refund_round(round_items=round_transactions)
                             round_exists.reverted = True
                             round_exists.save()
-                            response.append({
-                                "externalTxId": round_exists.tx_id,
-                                "balance": self.player_balance,
-                                "info": 11,
-                                "errorCode": 1,
-                                "metadata": "",
-                            })
+                            response.append(
+                                {
+                                    "externalTxId": round_exists.tx_id,
+                                    "balance": self.player_balance,
+                                    "info": 11,
+                                    "errorCode": 1,
+                                    "metadata": "",
+                                }
+                            )
                         except Exception as e:
                             response.append(
                                 {

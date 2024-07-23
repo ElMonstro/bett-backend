@@ -14,8 +14,11 @@ from app.data.models.galaxsys import GalaxsysRound
 LOGGER = AppLogger(__name__)
 
 
-class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializer,
-                        galaxsys_serializers.UserBalanceInRequest):
+class BetItemSerializer(
+    galaxsys_serializers.DataValidator,
+    serializers.Serializer,
+    galaxsys_serializers.UserBalanceInRequest,
+):
     player_id = serializers.CharField(required=False)
     token = serializers.CharField(required=False)
     game_id = serializers.IntegerField(required=False)
@@ -51,27 +54,48 @@ class BetItemSerializer(galaxsys_serializers.DataValidator, serializers.Serializ
     def validate_serializer_operation_type(self, operation_type, change_balance):
         if BET_OPERATION_TYPES.get(str(operation_type)) is None:
             raise galaxsys_serializers.CustomGalaxsysException(
-                detail="Incorrect Operation Type", error_code=1, items=[{
-                    "externalTxId": "", "balance": self.player_balance,
-                    "info": 11, "errorCode": 19, "metadata": ""
-                }]
+                detail="Incorrect Operation Type",
+                error_code=1,
+                items=[
+                    {
+                        "externalTxId": "",
+                        "balance": self.player_balance,
+                        "info": 11,
+                        "errorCode": 19,
+                        "metadata": "",
+                    }
+                ],
             )
         if operation_type == 1 and not change_balance:
             raise galaxsys_serializers.CustomGalaxsysException(
-                detail="Incorrect Operation Type", error_code=1, items=[{
-                    "externalTxId": "", "balance": self.player_balance,
-                    "info": 11, "errorCode": 19, "metadata": ""
-                }]
+                detail="Incorrect Operation Type",
+                error_code=1,
+                items=[
+                    {
+                        "externalTxId": "",
+                        "balance": self.player_balance,
+                        "info": 11,
+                        "errorCode": 19,
+                        "metadata": "",
+                    }
+                ],
             )
 
     def validate_player_from_token(self, token, player_id):
         if self.context["token_users"].get(token):
             if str(self.context["token_users"][token].id) != player_id:
                 raise galaxsys_serializers.CustomGalaxsysException(
-                    detail="Wrong Player Id", error_code=4, items=[{
-                        "externalTxId": "", "balance": 0.0,
-                        "info": 11, "errorCode": 4, "metadata": ""
-                    }]
+                    detail="Wrong Player Id",
+                    error_code=4,
+                    items=[
+                        {
+                            "externalTxId": "",
+                            "balance": 0.0,
+                            "info": 11,
+                            "errorCode": 4,
+                            "metadata": "",
+                        }
+                    ],
                 )
 
     def set_player_from_token_or_player_id(self, token, player_id):
@@ -138,12 +162,19 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                 if not ignore_expiry:
                     try:
                         self.token.check_exp()
-                        self.token.set_exp(from_time=datetime.now(), lifetime=timedelta(minutes=30))
+                        self.token.set_exp(
+                            from_time=datetime.now(), lifetime=timedelta(minutes=30)
+                        )
                     except Exception as e:
-                        response.append({
-                            "externalTxId": "", "balance": self.player_balance,
-                            "info": 11, "errorCode": 3, "metadata": ""
-                        })
+                        response.append(
+                            {
+                                "externalTxId": "",
+                                "balance": self.player_balance,
+                                "info": 11,
+                                "errorCode": 3,
+                                "metadata": "",
+                            }
+                        )
                         continue
 
                 game_id = self.validate_bet_game_id(item=item, response=response)
@@ -163,7 +194,9 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                         )
                         continue
                 else:
-                    galaxsys_round = GalaxsysRound.objects.create(round_id=round_id, player_id=self.user.id)
+                    galaxsys_round = GalaxsysRound.objects.create(
+                        round_id=round_id, player_id=self.user.id
+                    )
                 bet_exists = GalaxsysItemsRepository.get_item_if_exists(item["tx_id"])
                 if bet_exists:
                     response.append(
@@ -176,8 +209,9 @@ class BetTransactionSerializer(galaxsys_serializers.DataValidator, serializers.S
                         }
                     )
                 else:
-                    GalaxsysItemsRepository.save_bet_to_db(item=item, response=response,
-                                                           user=self.user)
+                    GalaxsysItemsRepository.save_bet_to_db(
+                        item=item, response=response, user=self.user
+                    )
             except Exception as e:
                 msg = f"Error processing bet transaction: {e}"
                 LOGGER.exception(msg)
