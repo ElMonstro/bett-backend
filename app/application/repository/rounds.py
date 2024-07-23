@@ -2,7 +2,11 @@ import logging
 from typing import Any
 
 from app.application.repository.base import IRepository
+from app.application.tasks.sms import send_payment_success
 from app.data.models.rounds import Round
+
+from .transactions import TransactionRepository
+from .wallets import WalletRepository
 
 logger = logging.getLogger(__name__)
 
@@ -12,12 +16,30 @@ class RoundsRepository(IRepository):
 
     @classmethod
     def create_round(cls, **kwargs):
+
         user = kwargs.get("user")
         kwargs.setdefault("occurred_at", cls.now())
         kwargs.setdefault("updated_by", user.pk)
         kwargs.setdefault("created_by", user.pk)
 
-        return cls.model.objects.create(**kwargs)
+        round_obj = cls.model.objects.create(**kwargs)
+        threshold = 20
+
+        # Check if this is the first round and if the user is eligible for the bonus
+        if cls.is_eligible_for_bonus(user) and kwargs.get("bet_amount", 0) >= threshold:
+            bonus_amount = 20
+            WalletRepository.add_bonus_balance(user, bonus_amount)
+
+            # Send notification about bonus award
+            message = (
+                f"Congratulations! You've received a Ksh {bonus_amount} "
+                "Freebet/bonus for your first round!"
+            )
+            send_payment_success(user.phone_number, message)
+
+            logger.info("Awarded bonus of Ksh %s to user %s", bonus_amount, user.pk)
+
+        return round_obj
 
     @classmethod
     def round_exists(cls, provider_round_id):
@@ -90,13 +112,6 @@ class RoundsRepository(IRepository):
         return result
 
     @classmethod
-    def get_by_provider_round_id(cls, provider_round_id):
-        """
-        Get round by provider_round_id.
-        """
-        return cls.queryset().filter(provider_round_id=provider_round_id).first()
-
-    @classmethod
     def _get_round_result(cls, round):  # noqa: A002
         if round.round_type == "BET" and round.bet_amount is not None:
             return (round.bet_amount, "BET")
@@ -108,3 +123,10 @@ class RoundsRepository(IRepository):
             return (round.win_amount, "WIN")
         else:
             return (None, None)
+
+    @classmethod
+    def is_eligible_for_bonus(cls, user):
+        return (
+            TransactionRepository.is_first_transaction_amount_gte_20(user) and
+            not cls.queryset().filter(created_by=user.pk).exists()
+        )
