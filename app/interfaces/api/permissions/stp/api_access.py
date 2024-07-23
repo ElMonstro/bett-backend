@@ -41,7 +41,8 @@ class IsProvidedWithValidAPIKey(authentication.BaseAuthentication):
             client_ip = x_forwarded_for.split(",")[0]
         else:
             client_ip = request.META.get("REMOTE_ADDR")
-
+        msg = f"validating stp request from IP address {client_ip}"
+        LOGGER.info(msg)
         if not check_ip_address_in_whitelist(client_ip):
             error_msg = "IP address not allowed"
             msg = f"request from IP address {client_ip} " f"denied, not in whitelist"
@@ -64,6 +65,8 @@ class IsProvidedWithValidAPIKey(authentication.BaseAuthentication):
                     LOGGER.info(msg)
                 if api_key_obj.active:
                     return
+                msg = f"returning invalid stp api key response: api key not active"
+                LOGGER.info(msg)
                 raise AuthenticationFailed(self.message)
             except ValueError as e:
                 raise AuthenticationFailed(self.message) from e
