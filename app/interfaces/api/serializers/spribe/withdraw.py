@@ -73,7 +73,7 @@ class Withdraw(UserInRequest):
             bet_amount=amount,
             provider_round_id=self.request_data.get("provider_tx_id"),
             provider=self.request_data.get("provider"),
-            game_id=self.request_data.get("game")
+            game_id=self.request_data.get("game"),
         )
         current_balance = self.player_balance()
         new_balance, updated_at = WalletRepository.debit(user=self.player, amount=amount)

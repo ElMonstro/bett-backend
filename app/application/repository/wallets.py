@@ -24,6 +24,14 @@ class WalletRepository(IRepository):
         return wallet.get("balance"), wallet.get("updated_at")
 
     @classmethod
+    def get_wallet_bonus(cls, user):
+        wallet = cls.model.objects.filter(user=user).values("bonus_balance", "updated_at").first()
+        if wallet is None:
+            msg = "User wallet does not exist"
+            raise ValueError(msg)
+        return wallet.get("bonus_balance"), wallet.get("updated_at")
+
+    @classmethod
     @transaction.atomic
     def credit(cls, user, amount):
         if amount is None or amount < 0:

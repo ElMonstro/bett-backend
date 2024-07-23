@@ -427,20 +427,27 @@ class RoundAdmin(admin.ModelAdmin):
         "win_amount",
         "game_id",
         "provider",
-        #"round_type",
+        # "round_type",
         "refund_amount",
         "created_at",
     )
 
     # Add filters in the sidebar
-    list_filter = ("provider",
-                  # "round_type",
-                   "created_at", "updated_at")
+    list_filter = (
+        "provider",
+        # "round_type",
+        "created_at",
+        "updated_at",
+    )
 
     # Add search fields
-    search_fields = ("provider_round_id", "user__username", "game_id", "provider",
-                     #"round_type"
-                     )
+    search_fields = (
+        "provider_round_id",
+        "user__username",
+        "game_id",
+        "provider",
+        # "round_type"
+    )
 
     # Default ordering by creation date (newest first)
     ordering = ("-created_at",)
@@ -458,7 +465,7 @@ class RoundAdmin(admin.ModelAdmin):
                     "game_id",
                     "txid_rounds",
                     "provider",
-                    #"round_type",
+                    # "round_type",
                     "refund_amount",
                 )
             },
@@ -467,14 +474,19 @@ class RoundAdmin(admin.ModelAdmin):
     )
 
     # Set fields as read-only
-    readonly_fields = ("provider_round_id", "user", "win_amount",
-                       "txid_rounds",
-                       "provider",
-                       #'round_type',
-                       "game_id",
-                       "bet_amount",
-                       "refund_amount",
-                       "created_at", "updated_at")
+    readonly_fields = (
+        "provider_round_id",
+        "user",
+        "win_amount",
+        "txid_rounds",
+        "provider",
+        #'round_type',
+        "game_id",
+        "bet_amount",
+        "refund_amount",
+        "created_at",
+        "updated_at",
+    )
 
     # Add custom actions for bulk actions
     actions = ["refund_amount", "export_to_csv"]
@@ -532,7 +544,7 @@ class RoundAdmin(admin.ModelAdmin):
                     round_instance.game_id,
                     round_instance.txid_rounds,
                     round_instance.provider,
-                  #  round_instance.round_type,
+                    #  round_instance.round_type,
                     round_instance.refund_amount,
                     round_instance.created_at,
                     round_instance.updated_at,
@@ -564,8 +576,10 @@ class UserWalletAdmin(admin.ModelAdmin):
         (None, {"fields": ("user", "balance", "bonus_balance")}),
         ("Important Dates", {"fields": ("updated_at",)}),
     )
-    readonly_fields = ("updated_at",
-                       "user",)
+    readonly_fields = (
+        "updated_at",
+        "user",
+    )
 
     actions = ["reset_balance", "export_to_csv"]
 
