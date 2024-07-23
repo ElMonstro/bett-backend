@@ -35,10 +35,12 @@ class Deposit(Withdraw):
             None: Nonetype
         """
         amount = (
-                self.request_data.get("amount") / 1000
+            self.request_data.get("amount") / 1000
         )  # Amount/Balance fiat is represented in units(1$ = 1000 unit)
 
-        deposit_round = RoundsRepository.get_by_provider_round_id(self.request_data.get("withdraw_provider_tx_id"))
+        deposit_round = RoundsRepository.get_by_provider_round_id(
+            self.request_data.get("withdraw_provider_tx_id")
+        )
         deposit_round.win_amount = amount
         deposit_round.save()
 

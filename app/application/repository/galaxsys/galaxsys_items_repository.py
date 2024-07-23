@@ -30,10 +30,7 @@ class GalaxsysItemsRepository(IRepository):
 
     @classmethod
     def get_item_if_exists(cls, tx_id):
-        return (
-            cls.model.objects.filter(tx_id=tx_id)
-            .first()
-        )
+        return cls.model.objects.filter(tx_id=tx_id).first()
 
     @classmethod
     @transaction.atomic
@@ -274,7 +271,7 @@ class GalaxsysItemsRepository(IRepository):
                                 "balance": 0.0,
                                 "metadata": item.get("metadata"),
                                 "info": item.get("info"),
-                                "errorCode": 7
+                                "errorCode": 7,
                             }
                         )
                         continue
@@ -286,7 +283,7 @@ class GalaxsysItemsRepository(IRepository):
                                 "balance": 0.0,
                                 "metadata": item.get("metadata"),
                                 "info": item.get("info"),
-                                "errorCode": 7
+                                "errorCode": 7,
                             }
                         )
                         continue
@@ -298,7 +295,7 @@ class GalaxsysItemsRepository(IRepository):
                                     "balance": 0.0,
                                     "metadata": item.get("metadata"),
                                     "info": item.get("info"),
-                                    "errorCode": 14
+                                    "errorCode": 14,
                                 }
                             )
                             continue
@@ -334,13 +331,14 @@ class GalaxsysItemsRepository(IRepository):
                             # check if there is a win associated with this bet
                             associated_win = cls.get_win_with_bet_tx_id(original_tx_id)
                             if associated_win:
-                                response.append({
-                                    "externalTxId": exists.tx_id,
-                                    "balance": exists.balance,
-                                    "metadata": exists.metadata,
-                                    "info": exists.info,
-                                    "errorCode": 20,
-                                }
+                                response.append(
+                                    {
+                                        "externalTxId": exists.tx_id,
+                                        "balance": exists.balance,
+                                        "metadata": exists.metadata,
+                                        "info": exists.info,
+                                        "errorCode": 20,
+                                    }
                                 )
                             try:
                                 cls.rollback_bet(exists)

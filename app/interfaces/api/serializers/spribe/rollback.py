@@ -56,17 +56,16 @@ class RollBack(Withdraw):
         )
         self.set_response_data(
             {
-            "code": status.HTTP_200_OK,
-             "message":"ok",
-             "data": {
-                 "user_id": self.player.id,
-                 "operator_tx_id": spribe_round.id,
-                 "provider": spribe_round.provider,
-                 "provider_tx_id": spribe_round.provider_round_id,
-                 "old_balance": old_balance,
-                 "new_balance": int(new_balance * 1000),
-                 "currency": self.player.currency,
-             },
-
-             }
+                "code": status.HTTP_200_OK,
+                "message": "ok",
+                "data": {
+                    "user_id": self.player.id,
+                    "operator_tx_id": spribe_round.id,
+                    "provider": spribe_round.provider,
+                    "provider_tx_id": spribe_round.provider_round_id,
+                    "old_balance": old_balance,
+                    "new_balance": int(new_balance * 1000),
+                    "currency": self.player.currency,
+                },
+            }
         )

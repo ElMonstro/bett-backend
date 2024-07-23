@@ -3,7 +3,10 @@ from rest_framework import serializers
 from app.application.repository.galaxsys.galaxsys_items_repository import GalaxsysItemsRepository
 from app.application.utils.loggers import AppLogger
 from app.data.choices.gal import BET_OPERATION_TYPES
-from app.interfaces.api.serializers.galaxsys.serializer import DataValidator, CustomGalaxsysException
+from app.interfaces.api.serializers.galaxsys.serializer import (
+    DataValidator,
+    CustomGalaxsysException,
+)
 
 LOGGER = AppLogger(__name__)
 
@@ -39,9 +42,7 @@ class WinItemSerializer(DataValidator, serializers.Serializer):
 
     def validate_serializer_operation_type(self, operation_type):
         if BET_OPERATION_TYPES.get(operation_type) is None:
-            raise CustomGalaxsysException(
-                detail="Incorrect Operation Type", error_code=19
-            )
+            raise CustomGalaxsysException(detail="Incorrect Operation Type", error_code=19)
 
 
 class WinTransactionSerializer(DataValidator, serializers.Serializer):
@@ -108,7 +109,9 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                         continue
                     if game_id is None:
                         item["game_id"] = exists.game_id
-                    win_exists = GalaxsysItemsRepository.get_win_with_bet_tx_id(bet_tx_id=bet_tx_id)
+                    win_exists = GalaxsysItemsRepository.get_win_with_bet_tx_id(
+                        bet_tx_id=bet_tx_id
+                    )
                     if win_exists:
                         response.append(
                             {
@@ -139,13 +142,15 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                         if not bet_tx_id:
                             item["bet_tx_id"] = first.tx_id
                     else:
-                        response.append({
-                            "externalTxId": item["tx_id"],
-                            "balance": self.player_balance,
-                            "info": 11,
-                            "errorCode": 7,
-                            "metadata": "",
-                        })
+                        response.append(
+                            {
+                                "externalTxId": item["tx_id"],
+                                "balance": self.player_balance,
+                                "info": 11,
+                                "errorCode": 7,
+                                "metadata": "",
+                            }
+                        )
                         continue
 
                 if not round_id and not player_id:
@@ -155,7 +160,9 @@ class WinTransactionSerializer(DataValidator, serializers.Serializer):
                     ...
                 # else:
                 # save win to db
-                GalaxsysItemsRepository.save_win_to_db(item=item, response=response, user=self.user)
+                GalaxsysItemsRepository.save_win_to_db(
+                    item=item, response=response, user=self.user
+                )
 
             except Exception as e:
                 msg = f"Error processing win transaction: {e}"
