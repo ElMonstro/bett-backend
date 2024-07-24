@@ -34,14 +34,15 @@ class TransactionRepository(IRepository):
         :param user: User object
         :return: Transaction object
         """
-        if not data.get("amount") or float(data["amount"]) <= 0:
-            msg = "Credit amount must be greater than 0"
+        if not data.get("amount"):
+            msg = "Credit amount is missing"
             raise ValueError(msg)
+
         try:
             amount = float(data["amount"])
-        except ValueError as exc:
+        except ValueError:
             msg = "Credit amount must be a valid number"
-            raise ValueError(msg) from exc
+            raise ValueError(msg)
 
         if amount <= 0:
             msg = "Credit amount must be greater than 0"
