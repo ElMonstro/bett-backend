@@ -4,7 +4,6 @@ from django.utils import timezone
 from app.application.repository.base import IRepository
 from app.application.repository.wallets import WalletRepository
 from app.application.tasks.sms import send_payment_success
-from app.application.repository.rounds import RoundsRepository
 from app.data.models import Transaction
 from app.data.models import UserWallet
 
