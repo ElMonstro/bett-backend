@@ -15,7 +15,7 @@ django-phonenumber-field~=7.3.0
 phonenumbers~=8.13.34
 
 # Other
-attrs~=23.2.0
+attrs~=25.4.0
 boto3~=1.34.61
 celery~=5.3.6
 sqlalchemy~=2.0.28
